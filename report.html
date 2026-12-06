@@ -6,6 +6,7 @@
     <title>รายงานผลสถิติแบบประเมิน</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/demographic-cards.css?v=1.0">
     <style>
         :root {
             --primary: #4F46E5;
@@ -949,6 +950,7 @@
     <div class="toast-bar" id="toastBar" role="status" aria-live="polite"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/demographic-cards.js?v=1.0"></script>
     <script>
         let publicStatsData = null;
         let demographicQuestionsStore = [];
@@ -1203,118 +1205,9 @@
                 headingEl.textContent = demoList[0].section_title;
             }
 
-            grid.innerHTML = demoList.map((q, idx) => {
-                const meta = getDemographicMeta(q.question_text, idx);
-                const nonZeroItems = (q.items || []).filter(item => item.count > 0);
-                const topItem = [...nonZeroItems].sort((a, b) => b.count - a.count)[0] || null;
-                const footerLeft = nonZeroItems.length > 8
-                    ? `แสดง 8 อันดับแรกจาก <strong>${nonZeroItems.length}</strong> กลุ่ม`
-                    : `ผู้ตอบ <strong>${q.total_answered || 0}</strong> คน • <strong>${nonZeroItems.length}</strong> กลุ่ม`;
-                const footerRight = topItem
-                    ? `มากสุด: <strong>${escapeHtml(truncateLabel(topItem.label, 18))} (${topItem.count})</strong>`
-                    : 'ยังไม่มีข้อมูล';
-
-                return `
-                    <div class="card demo-chart-card" onclick="openDemographicDetailModal(${idx})" role="button" tabindex="0"
-                         aria-label="ดูรายละเอียด${escapeHtml(q.question_text)}"
-                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDemographicDetailModal(${idx});}">
-                        <div class="demo-card-header">
-                            <h3 class="demo-card-title" title="${escapeHtml(q.question_text)}">
-                                <i class="${meta.icon}" style="color:${meta.color};"></i>
-                                <span>${escapeHtml(q.question_text)}</span>
-                            </h3>
-                            <button type="button" class="demo-detail-btn" onclick="event.stopPropagation(); openDemographicDetailModal(${idx});">
-                                <i class="fas fa-list-ul"></i> ดูรายละเอียด
-                            </button>
-                        </div>
-                        <div class="demo-chart-box">
-                            ${nonZeroItems.length > 0
-                                ? `<canvas id="demoChart_${idx}" onclick="event.stopPropagation()"></canvas>`
-                                : `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-light); font-size:0.9rem;">ยังไม่มีคำตอบในข้อนี้</div>`
-                            }
-                        </div>
-                        <div class="demo-card-footer">
-                            <span>${footerLeft}</span>
-                            <span>${footerRight}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            demoList.forEach((q, idx) => {
-                const canvas = document.getElementById(`demoChart_${idx}`);
-                if (!canvas) return;
-                const meta = getDemographicMeta(q.question_text, idx);
-                let chartItems = (q.items || []).filter(item => item.count > 0);
-                if (chartItems.length === 0) return;
-
-                if (!meta.preserveOptionOrder && meta.chartType === 'bar') {
-                    chartItems = [...chartItems].sort((a, b) => b.count - a.count);
-                }
-                const displayed = meta.chartType === 'bar' && chartItems.length > 8 ? chartItems.slice(0, 8) : chartItems;
-                const fullLabels = displayed.map(i => i.label);
-                const shortLabels = displayed.map(i => truncateLabel(i.label, 22));
-                const counts = displayed.map(i => i.count);
-                const piePalette = ['#4F46E5', '#EC4899', '#10B981', '#F59E0B', '#0284C7', '#8B5CF6', '#94A3B8'];
-
-                const config = meta.chartType === 'pie'
-                    ? {
-                        type: 'pie',
-                        data: {
-                            labels: fullLabels,
-                            datasets: [{ data: counts, backgroundColor: piePalette.slice(0, counts.length), borderWidth: 2, borderColor: '#FFFFFF' }]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            onClick: (evt, elements) => {
-                                if (evt && evt.native) evt.native.stopPropagation();
-                                const lbl = elements && elements.length > 0 ? fullLabels[elements[0].index] : null;
-                                openDemographicDetailModal(idx, lbl);
-                            },
-                            plugins: {
-                                legend: { position: 'bottom' },
-                                tooltip: {
-                                    callbacks: {
-                                        label: (ctx) => ` ${displayed[ctx.dataIndex].label}: ${displayed[ctx.dataIndex].count} คน (${displayed[ctx.dataIndex].percent}%)`
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    : {
-                        type: 'bar',
-                        data: {
-                            labels: shortLabels,
-                            datasets: [{ label: 'จำนวน (คน)', data: counts, backgroundColor: meta.barColor, borderRadius: 6, maxBarThickness: 22 }]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            indexAxis: 'y',
-                            onClick: (evt, elements) => {
-                                if (evt && evt.native) evt.native.stopPropagation();
-                                const lbl = elements && elements.length > 0 ? fullLabels[elements[0].index] : null;
-                                openDemographicDetailModal(idx, lbl);
-                            },
-                            scales: {
-                                x: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 } },
-                                y: { ticks: { autoSkip: false, font: { size: 11 } } }
-                            },
-                            plugins: {
-                                legend: { display: false },
-                                tooltip: {
-                                    callbacks: {
-                                        title: (items) => fullLabels[items[0].dataIndex] || '',
-                                        label: (ctx) => ` จำนวน: ${displayed[ctx.dataIndex].count} คน (${displayed[ctx.dataIndex].percent}%)`
-                                    }
-                                }
-                            }
-                        }
-                    };
-
-                new Chart(canvas.getContext('2d'), config);
-            });
+            if (typeof window.renderDemographicBentoGrid === 'function') {
+                window.renderDemographicBentoGrid(grid, demoList);
+            }
         }
 
         function openDemographicDetailModal(questionIndex, highlightLabel = null) {
