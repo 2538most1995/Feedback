@@ -80,6 +80,194 @@
             color: #CBD5E1;
             display: block;
         }
+        /* Native Edit Response Modal Dialog */
+        dialog.response-edit-dialog {
+            padding: 0;
+            border: none;
+            border-radius: 16px;
+            width: min(760px, calc(100vw - 24px));
+            max-height: 90dvh;
+            margin: auto;
+            background: #FFFFFF;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+            color: var(--text);
+            overflow: hidden;
+        }
+        dialog.response-edit-dialog[open] {
+            display: flex;
+            flex-direction: column;
+        }
+        dialog.response-edit-dialog:modal {
+            overscroll-behavior: contain;
+        }
+        dialog.response-edit-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(2px);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+        .edit-dialog-form {
+            display: flex;
+            flex-direction: column;
+            max-height: 90dvh;
+            min-height: 0;
+        }
+        .edit-dialog-body {
+            padding: 20px 24px;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+        }
+        .edit-section-fieldset {
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            background: #F8FAFC;
+            padding: 14px 16px;
+            margin: 0 0 16px 0;
+        }
+        .edit-section-fieldset legend {
+            font-weight: 700;
+            color: var(--primary-dark);
+            font-size: 0.95rem;
+            padding: 0 8px;
+            background: #EEF2FF;
+            border-radius: 6px;
+        }
+        .edit-question-item {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-top: 10px;
+        }
+        .edit-question-label {
+            display: block;
+            font-weight: 600;
+            color: var(--text);
+            font-size: 0.92rem;
+            margin-bottom: 8px;
+            line-height: 1.45;
+        }
+        .edit-question-desc {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-top: -4px;
+            margin-bottom: 8px;
+        }
+        .edit-dialog-body input[type="text"],
+        .edit-dialog-body select,
+        .edit-dialog-body textarea {
+            font: inherit;
+            font-size: max(1rem, 0.95em);
+        }
+        .edit-dialog-body input[type="radio"],
+        .edit-dialog-body input[type="checkbox"] {
+            accent-color: var(--primary);
+        }
+        .edit-rating-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .edit-rating-option {
+            position: relative;
+        }
+        .edit-rating-option input[type="radio"] {
+            position: absolute;
+            clip-path: inset(50%);
+            overflow: hidden;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            border: 0;
+            white-space: nowrap;
+        }
+        .edit-rating-option label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-width: 56px;
+            min-height: 40px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1.5px solid #CBD5E1;
+            background: #FFFFFF;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .edit-rating-option label:hover {
+            border-color: var(--primary);
+            background: #EEF2FF;
+        }
+        .edit-rating-option input[type="radio"]:checked + label {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+        }
+        .edit-rating-option input[type="radio"]:focus-visible + label {
+            outline: 3px solid #0B57D0;
+            outline-offset: 2px;
+        }
+        .edit-choice-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .edit-choice-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #E2E8F0;
+            background: #F8FAFC;
+            cursor: pointer;
+            font-size: 0.92rem;
+        }
+        .edit-choice-item:hover {
+            border-color: #CBD5E1;
+            background: #EEF2FF;
+        }
+        .edit-choice-item input {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .edit-choice-item label {
+            flex: 1;
+            cursor: pointer;
+            margin: 0;
+        }
+        .edit-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .btn-clear-rating {
+            background: none;
+            border: 1px dashed #CBD5E1;
+            color: #64748B;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            min-height: 36px;
+        }
+        .btn-clear-rating:hover {
+            border-color: #94A3B8;
+            color: #334155;
+            background: #F1F5F9;
+        }
     </style>
 </head>
 <body>
@@ -171,7 +359,7 @@
                                     <th>บทบาท / ผู้ตอบ</th>
                                     <th style="text-align:center;">คะแนนเฉลี่ย</th>
                                     <th>วันที่ตอบ</th>
-                                    <th style="text-align:center; width: 100px;">จัดการ</th>
+                                    <th style="text-align:center; width: 128px;">จัดการ</th>
                                 </tr>
                             </thead>
                             <tbody id="responsesTableBody">
@@ -201,10 +389,37 @@
                 <!-- Injected via JS -->
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline" onclick="closeModal('detailModal')">ปิดหน้าต่าง</button>
+                <button type="button" class="btn btn-primary" id="detailEditBtn" style="display:none;" onclick="switchDetailToEdit()">
+                    <i class="fas fa-pen-to-square"></i> แก้ไขคำตอบนี้
+                </button>
+                <button type="button" class="btn btn-outline" onclick="closeModal('detailModal')">ปิดหน้าต่าง</button>
             </div>
         </div>
     </div>
+
+    <!-- Edit Response Native Modal Dialog -->
+    <dialog class="response-edit-dialog" id="editResponseDialog" aria-labelledby="editResponseTitle">
+        <form id="editResponseForm" class="edit-dialog-form" novalidate>
+            <div class="modal-header">
+                <h1 class="modal-title" id="editResponseTitle" style="margin:0;">
+                    <i class="fas fa-pen-to-square" style="color:#D97706; margin-right:8px;"></i> แก้ไขคำตอบแบบประเมิน
+                </h1>
+                <button type="button" class="modal-close" aria-label="ปิดหน้าต่างแก้ไข" onclick="closeEditDialog()">&times;</button>
+            </div>
+            <div class="edit-dialog-body" id="editResponseBody">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="modal-footer" style="justify-content: space-between; align-items: center;">
+                <span id="editResponseStatus" role="status" aria-live="polite" style="font-size:0.85rem; color:var(--text-light);"></span>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline" onclick="closeEditDialog()">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary" id="saveEditResponseBtn">
+                        <i class="fas fa-save"></i> บันทึกการแก้ไข
+                    </button>
+                </div>
+            </div>
+        </form>
+    </dialog>
 
     <div class="toast-container" id="toastContainer"></div>
 
@@ -214,9 +429,16 @@
         let surveysList = [];
         let selectedSurveyId = null;
         let responseCombobox = null;
+        let currentDetailResponseId = null;
+        let editingResponseData = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             checkAuth();
+
+            const editForm = document.getElementById('editResponseForm');
+            if (editForm) {
+                editForm.addEventListener('submit', handleEditResponseSubmit);
+            }
 
             const urlParams = new URLSearchParams(window.location.search);
             const sId = urlParams.get('id');
@@ -336,10 +558,13 @@
                         <td style="font-size:0.85rem; color:var(--text-light);">${formatThaiDateTime(r.submitted_at)}</td>
                         <td style="text-align:center;">
                             <div style="display:inline-flex; gap:4px;">
-                                <button class="btn-icon" title="ดูรายละเอียดคำตอบ" onclick="viewDetail(${r.id})">
+                                <button type="button" class="btn-icon" title="ดูรายละเอียดคำตอบ" aria-label="ดูรายละเอียดคำตอบ" onclick="viewDetail(${r.id})">
                                     <i class="fas fa-eye" style="color:var(--primary);"></i>
                                 </button>
-                                <button class="btn-icon text-error" title="ลบคำตอบนี้" onclick="deleteResponse(${r.id})">
+                                <button type="button" class="btn-icon" title="แก้ไขคำตอบแบบประเมิน" aria-label="แก้ไขคำตอบแบบประเมิน" onclick="openEditResponse(${r.id})">
+                                    <i class="fas fa-pen-to-square" style="color:#D97706;"></i>
+                                </button>
+                                <button type="button" class="btn-icon text-error" title="ลบคำตอบนี้" aria-label="ลบคำตอบนี้" onclick="deleteResponse(${r.id})">
                                     <i class="fas fa-trash-alt" style="color:var(--error);"></i>
                                 </button>
                             </div>
@@ -350,6 +575,9 @@
         }
 
         async function viewDetail(id) {
+            currentDetailResponseId = id;
+            const detailEditBtn = document.getElementById('detailEditBtn');
+            if (detailEditBtn) detailEditBtn.style.display = 'inline-flex';
             const body = document.getElementById('detailModalBody');
             body.innerHTML = `
                 <div style="text-align:center; padding:2rem;">
@@ -439,6 +667,363 @@
 
         function closeModal(id) {
             document.getElementById(id).classList.remove('active');
+        }
+
+        function switchDetailToEdit() {
+            const id = currentDetailResponseId;
+            closeModal('detailModal');
+            if (id) {
+                openEditResponse(id);
+            }
+        }
+
+        function closeEditDialog() {
+            const dialog = document.getElementById('editResponseDialog');
+            if (dialog && dialog.open) {
+                dialog.close();
+            }
+        }
+
+        function clearRatingQuestion(qId) {
+            const radios = document.querySelectorAll(`input[name="edit_q_${qId}"]`);
+            radios.forEach(r => { r.checked = false; });
+        }
+
+        function buildDemographicQuestionMatch(qText) {
+            const lower = (qText || '').toLowerCase();
+            if (lower.includes('ชื่อ') || lower.includes('นามสกุล') || lower.includes('ผู้ประเมิน')) return 'respondent_name';
+            if (lower.includes('เพศ')) return 'gender';
+            if (lower.includes('อายุ')) return 'age_range';
+            if (lower.includes('สถานะ') || lower.includes('ตำแหน่ง') || lower.includes('อาชีพ')) return 'role';
+            return null;
+        }
+
+        async function openEditResponse(id) {
+            const dialog = document.getElementById('editResponseDialog');
+            const body = document.getElementById('editResponseBody');
+            const statusEl = document.getElementById('editResponseStatus');
+            const saveBtn = document.getElementById('saveEditResponseBtn');
+
+            editingResponseData = null;
+            if (statusEl) statusEl.textContent = '';
+            if (saveBtn) saveBtn.disabled = true;
+
+            body.innerHTML = `
+                <div style="text-align:center; padding:2.5rem;">
+                    <i class="fas fa-spinner fa-spin fa-2x" style="color:var(--primary);"></i>
+                    <p style="margin-top:0.75rem; color:var(--text-light);">กำลังโหลดข้อมูลคำตอบและโครงสร้างแบบประเมิน...</p>
+                </div>`;
+
+            if (dialog && !dialog.open) {
+                dialog.showModal();
+            }
+
+            try {
+                const res = await api(`../api/responses.php?id=${id}&with_schema=1`);
+                if (!res || !res.success || !res.data) {
+                    body.innerHTML = '<p style="color:var(--error); text-align:center; padding:1.5rem;">ไม่สามารถโหลดข้อมูลคำตอบได้</p>';
+                    return;
+                }
+
+                const r = res.data;
+                editingResponseData = r;
+
+                const answerMap = {};
+                (r.answers || []).forEach(a => {
+                    answerMap[String(a.question_id)] = a;
+                });
+
+                const sections = r.sections || [];
+                const matchedSummaryKeys = new Set();
+                sections.forEach(sec => {
+                    (sec.questions || []).forEach(q => {
+                        const qType = q.question_type || 'rating';
+                        if (qType !== 'rating' && qType !== 'checkbox') {
+                            const key = buildDemographicQuestionMatch(q.question_text);
+                            if (key) matchedSummaryKeys.add(key);
+                        }
+                    });
+                });
+
+                let html = `
+                    <div style="background:#EEF2FF; border:1px solid #C7D2FE; border-radius:10px; padding:12px 16px; margin-bottom:16px;">
+                        <div style="font-weight:700; color:var(--primary-dark); margin-bottom:4px;">${escapeHtml(r.survey_title || 'แบบประเมิน')}</div>
+                        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.84rem; color:#475569;">
+                            <span><strong>รหัสคำตอบ:</strong> #${escapeHtml(r.id)}</span>
+                            <span><strong>วันที่ตอบ:</strong> ${formatThaiDateTime(r.submitted_at)}</span>
+                        </div>
+                `;
+
+                // Show fallback summary inputs only for fields not represented by a question in the survey
+                const missingSummaryFields = [
+                    { key: 'gender', label: 'เพศ', value: r.gender || '' },
+                    { key: 'age_range', label: 'ช่วงอายุ', value: r.age_range || '' },
+                    { key: 'role', label: 'บทบาท / อาชีพ', value: r.role || '' }
+                ].filter(f => !matchedSummaryKeys.has(f.key));
+
+                if (missingSummaryFields.length > 0) {
+                    html += `<div class="edit-summary-grid">`;
+                    missingSummaryFields.forEach(f => {
+                        html += `
+                            <div>
+                                <label for="edit_meta_${f.key}" style="display:block; font-size:0.8rem; font-weight:600; color:#334155; margin-bottom:4px;">${f.label}</label>
+                                <input type="text" id="edit_meta_${f.key}" name="meta_${f.key}" class="form-control" value="${escapeHtml(f.value)}" placeholder="ระบุ${f.label}">
+                            </div>`;
+                    });
+                    html += `</div>`;
+                }
+
+                html += `</div>`;
+
+                if (sections.length === 0) {
+                    html += `<p style="text-align:center; color:var(--text-light); padding:1rem;">ไม่พบข้อคำถามในแบบประเมินนี้</p>`;
+                } else {
+                    sections.forEach((sec, sIdx) => {
+                        const secTitle = sec.title || `ส่วนที่ ${sIdx + 1}`;
+                        html += `<fieldset class="edit-section-fieldset"><legend>${escapeHtml(secTitle)}</legend>`;
+
+                        const questions = sec.questions || [];
+                        questions.forEach((q, qIdx) => {
+                            const qId = q.id;
+                            const qType = q.question_type || 'rating';
+                            const existingAns = answerMap[String(qId)] || null;
+                            const options = Array.isArray(q.options) ? q.options : [];
+                            const fieldName = `edit_q_${qId}`;
+
+                            // Fallback pre-fill from responses summary columns if response_answers is empty
+                            let currentText = existingAns && existingAns.text_value !== null ? String(existingAns.text_value) : '';
+                            if (!currentText && qType !== 'rating' && qType !== 'checkbox') {
+                                const matchKey = buildDemographicQuestionMatch(q.question_text);
+                                if (matchKey && r[matchKey]) {
+                                    currentText = String(r[matchKey]);
+                                }
+                            }
+                            const currentRating = existingAns && existingAns.rating_value !== null ? parseInt(existingAns.rating_value, 10) : null;
+
+                            html += `<div class="edit-question-item">`;
+
+                            if (qType === 'rating') {
+                                html += `<div class="edit-question-label">${qIdx + 1}. ${escapeHtml(q.question_text)}</div>`;
+                                if (q.question_description) {
+                                    html += `<div class="edit-question-desc">${escapeHtml(q.question_description)}</div>`;
+                                }
+                                html += `<div class="edit-rating-group" role="radiogroup" aria-label="${escapeHtml(q.question_text)}">`;
+                                const ratingLabels = { 1: '1 (น้อยที่สุด)', 2: '2 (น้อย)', 3: '3 (ปานกลาง)', 4: '4 (มาก)', 5: '5 (มากที่สุด)' };
+                                for (let score = 1; score <= 5; score++) {
+                                    const checked = currentRating === score ? 'checked' : '';
+                                    const optId = `edit_q_${qId}_r_${score}`;
+                                    html += `
+                                        <div class="edit-rating-option">
+                                            <input type="radio" id="${optId}" name="${fieldName}" value="${score}" ${checked}>
+                                            <label for="${optId}" title="${ratingLabels[score]}"><i class="fas fa-star" style="font-size:0.75rem;"></i> ${score}</label>
+                                        </div>`;
+                                }
+                                html += `<button type="button" class="btn-clear-rating" onclick="clearRatingQuestion(${qId})" title="ล้างคะแนนข้อนี้">ล้างค่า</button>`;
+                                html += `</div>`;
+                            } else if (qType === 'dropdown') {
+                                const selectId = `edit_q_${qId}_select`;
+                                html += `<label class="edit-question-label" for="${selectId}">${qIdx + 1}. ${escapeHtml(q.question_text)}</label>`;
+                                if (q.question_description) {
+                                    html += `<div class="edit-question-desc">${escapeHtml(q.question_description)}</div>`;
+                                }
+                                html += `<select id="${selectId}" name="${fieldName}" class="form-control">`;
+                                html += `<option value="">-- ไม่ระบุ --</option>`;
+                                let hasCurrent = !currentText;
+                                options.forEach(opt => {
+                                    const selected = currentText === opt ? 'selected' : '';
+                                    if (selected) hasCurrent = true;
+                                    html += `<option value="${escapeHtml(opt)}" ${selected}>${escapeHtml(opt)}</option>`;
+                                });
+                                if (currentText && !hasCurrent) {
+                                    html += `<option value="${escapeHtml(currentText)}" selected>${escapeHtml(currentText)} (ค่าเดิม)</option>`;
+                                }
+                                html += `</select>`;
+                            } else if (qType === 'radio') {
+                                html += `<div class="edit-question-label">${qIdx + 1}. ${escapeHtml(q.question_text)}</div>`;
+                                if (q.question_description) {
+                                    html += `<div class="edit-question-desc">${escapeHtml(q.question_description)}</div>`;
+                                }
+                                const renderOptions = [...options];
+                                if (currentText && !renderOptions.includes(currentText)) {
+                                    renderOptions.push(currentText);
+                                }
+                                html += `<div class="edit-choice-list" role="radiogroup" aria-label="${escapeHtml(q.question_text)}">`;
+                                renderOptions.forEach((opt, oIdx) => {
+                                    const optId = `edit_q_${qId}_opt_${oIdx}`;
+                                    const checked = currentText === opt ? 'checked' : '';
+                                    const isLegacy = !options.includes(opt);
+                                    html += `
+                                        <div class="edit-choice-item">
+                                            <input type="radio" id="${optId}" name="${fieldName}" value="${escapeHtml(opt)}" ${checked}>
+                                            <label for="${optId}">${escapeHtml(opt)}${isLegacy ? ' <span style="color:#94A3B8; font-size:0.8rem;">(ค่าเดิม)</span>' : ''}</label>
+                                        </div>`;
+                                });
+                                html += `</div>`;
+                            } else if (qType === 'checkbox') {
+                                html += `<div class="edit-question-label">${qIdx + 1}. ${escapeHtml(q.question_text)}</div>`;
+                                if (q.question_description) {
+                                    html += `<div class="edit-question-desc">${escapeHtml(q.question_description)}</div>`;
+                                }
+                                const selectedVals = currentText ? currentText.split(',').map(s => s.trim()).filter(Boolean) : [];
+                                const renderOptions = [...options];
+                                selectedVals.forEach(sv => {
+                                    if (!renderOptions.includes(sv)) renderOptions.push(sv);
+                                });
+                                html += `<div class="edit-choice-list">`;
+                                renderOptions.forEach((opt, oIdx) => {
+                                    const optId = `edit_q_${qId}_chk_${oIdx}`;
+                                    const checked = selectedVals.includes(opt) ? 'checked' : '';
+                                    const isLegacy = !options.includes(opt);
+                                    html += `
+                                        <div class="edit-choice-item">
+                                            <input type="checkbox" id="${optId}" name="${fieldName}[]" value="${escapeHtml(opt)}" ${checked}>
+                                            <label for="${optId}">${escapeHtml(opt)}${isLegacy ? ' <span style="color:#94A3B8; font-size:0.8rem;">(ค่าเดิม)</span>' : ''}</label>
+                                        </div>`;
+                                });
+                                html += `</div>`;
+                            } else {
+                                const textId = `edit_q_${qId}_text`;
+                                html += `<label class="edit-question-label" for="${textId}">${qIdx + 1}. ${escapeHtml(q.question_text)}</label>`;
+                                if (q.question_description) {
+                                    html += `<div class="edit-question-desc">${escapeHtml(q.question_description)}</div>`;
+                                }
+                                html += `<textarea id="${textId}" name="${fieldName}" class="form-control" rows="2" placeholder="ระบุข้อความคำตอบ...">${escapeHtml(currentText)}</textarea>`;
+                            }
+
+                            html += `</div>`;
+                        });
+
+                        html += `</fieldset>`;
+                    });
+                }
+
+                body.innerHTML = html;
+                if (saveBtn) saveBtn.disabled = false;
+                const firstControl = body.querySelector('input, select, textarea');
+                if (firstControl) firstControl.focus();
+            } catch (err) {
+                console.error('Error loading response for edit:', err);
+                body.innerHTML = '<p style="color:var(--error); text-align:center; padding:1.5rem;">เกิดข้อผิดพลาดในการโหลดข้อมูล</p>';
+            }
+        }
+
+        async function handleEditResponseSubmit(e) {
+            e.preventDefault();
+            if (!editingResponseData) return;
+
+            const form = e.currentTarget;
+            const formData = new FormData(form);
+            const saveBtn = document.getElementById('saveEditResponseBtn');
+            const statusEl = document.getElementById('editResponseStatus');
+
+            const answers = [];
+            let respondentName = editingResponseData.respondent_name || '';
+            let gender = editingResponseData.gender || '';
+            let ageRange = editingResponseData.age_range || '';
+            let role = editingResponseData.role || '';
+
+            const metaGender = form.querySelector('#edit_meta_gender');
+            const metaAge = form.querySelector('#edit_meta_age_range');
+            const metaRole = form.querySelector('#edit_meta_role');
+            if (metaGender) gender = metaGender.value.trim();
+            if (metaAge) ageRange = metaAge.value.trim();
+            if (metaRole) role = metaRole.value.trim();
+
+            let matchedGender = false;
+            let matchedAge = false;
+            let matchedRole = false;
+
+            (editingResponseData.sections || []).forEach(sec => {
+                (sec.questions || []).forEach(q => {
+                    const qId = q.id;
+                    const qType = q.question_type || 'rating';
+                    const fieldName = `edit_q_${qId}`;
+
+                    if (qType === 'checkbox') {
+                        const vals = formData.getAll(`${fieldName}[]`).map(v => String(v).trim()).filter(Boolean);
+                        answers.push({
+                            question_id: qId,
+                            rating_value: null,
+                            text_value: vals.length > 0 ? vals.join(', ') : ''
+                        });
+                    } else if (qType === 'rating') {
+                        const val = formData.get(fieldName);
+                        answers.push({
+                            question_id: qId,
+                            rating_value: val !== null && val !== '' ? parseInt(val, 10) : null,
+                            text_value: null
+                        });
+                    } else {
+                        const rawVal = formData.get(fieldName);
+                        const val = rawVal !== null ? String(rawVal).trim() : '';
+                        answers.push({
+                            question_id: qId,
+                            rating_value: null,
+                            text_value: val
+                        });
+
+                        const matchKey = buildDemographicQuestionMatch(q.question_text);
+                        if (matchKey === 'respondent_name' && val) respondentName = val;
+                        if (matchKey === 'gender' && !matchedGender) {
+                            gender = val;
+                            matchedGender = true;
+                        }
+                        if (matchKey === 'age_range' && !matchedAge) {
+                            ageRange = val;
+                            matchedAge = true;
+                        }
+                        if (matchKey === 'role' && !matchedRole) {
+                            role = val;
+                            matchedRole = true;
+                        }
+                    }
+                });
+            });
+
+            const payload = {
+                id: editingResponseData.id,
+                respondent_name: respondentName,
+                gender: gender,
+                age_range: ageRange,
+                role: role,
+                answers: answers
+            };
+
+            const originalBtnHtml = saveBtn ? saveBtn.innerHTML : '';
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังบันทึก...';
+            }
+            if (statusEl) statusEl.textContent = 'กำลังบันทึกข้อมูล...';
+
+            try {
+                const res = await api('../api/responses.php', 'PUT', payload);
+                if (res && res.success) {
+                    const updated = res.data;
+                    if (updated) {
+                        const idx = allResponses.findIndex(item => item.id == updated.id);
+                        if (idx !== -1) {
+                            allResponses[idx] = { ...allResponses[idx], ...updated };
+                        }
+                    }
+                    filterResponsesTable();
+                    closeEditDialog();
+                    showToast(res.message || 'บันทึกการแก้ไขคำตอบเรียบร้อยแล้ว', 'success');
+                } else {
+                    const msg = res ? res.message : 'ไม่สามารถบันทึกการแก้ไขได้';
+                    if (statusEl) statusEl.textContent = msg;
+                    showToast(msg, 'error');
+                }
+            } catch (err) {
+                console.error('Update response error:', err);
+                if (statusEl) statusEl.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+                showToast('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'error');
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = originalBtnHtml;
+                }
+            }
         }
 
         function escapeHtml(text) {
