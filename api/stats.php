@@ -166,7 +166,10 @@ if ($type === 'overview') {
         }
 
         foreach ($questions as $q) {
-            $row[$q['question_text']] = $ansMap[$q['id']] ?? '';
+            $val = $ansMap[$q['id']] ?? '';
+            if ($val !== '' || !array_key_exists($q['question_text'], $row) || $row[$q['question_text']] === '') {
+                $row[$q['question_text']] = $val;
+            }
         }
         $exportData[] = $row;
     }

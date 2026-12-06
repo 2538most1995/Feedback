@@ -173,48 +173,188 @@ if ($method === 'GET') {
             $id
         ]);
         
-        // If sections are supplied, update all sections and questions
+        // If sections are supplied, update existing sections & questions in place
+        // so that existing response_answers referencing survey_questions.id are preserved
         if (isset($input['sections']) && is_array($input['sections'])) {
-            // Delete old sections (cascades to questions in DB foreign key)
-            $stmtDel = $pdo->prepare("DELETE FROM survey_sections WHERE survey_id = ?");
-            $stmtDel->execute([$id]);
-            
-            // Insert updated sections & questions
+            $preserveIdsMode = !empty($input['preserve_ids']);
+
+            $stmtExistingSec = $pdo->prepare("SELECT id, title, section_type, sort_order FROM survey_sections WHERE survey_id = ? ORDER BY sort_order ASC, id ASC");
+            $stmtExistingSec->execute([$id]);
+            $existingSections = $stmtExistingSec->fetchAll();
+            $existingSectionMap = [];
+            foreach ($existingSections as $es) {
+                $existingSectionMap[(int)$es['id']] = $es;
+            }
+
+            $stmtExistingQ = $pdo->prepare("SELECT q.id, q.section_id, q.question_text, q.question_type, q.sort_order
+                FROM survey_questions q
+                JOIN survey_sections s ON q.section_id = s.id
+                WHERE s.survey_id = ?
+                ORDER BY s.sort_order ASC, q.sort_order ASC, q.id ASC");
+            $stmtExistingQ->execute([$id]);
+            $existingQuestions = $stmtExistingQ->fetchAll();
+            $existingQuestionMap = [];
+            foreach ($existingQuestions as $eq) {
+                $existingQuestionMap[(int)$eq['id']] = $eq;
+            }
+
+            $hasExplicitIds = $preserveIdsMode;
+            if (!$hasExplicitIds) {
+                foreach ($input['sections'] as $sec) {
+                    if (!empty($sec['id'])) {
+                        $hasExplicitIds = true;
+                        break;
+                    }
+                    if (!empty($sec['questions']) && is_array($sec['questions'])) {
+                        foreach ($sec['questions'] as $q) {
+                            if (!empty($q['id'])) {
+                                $hasExplicitIds = true;
+                                break 2;
+                            }
+                        }
+                    }
+                }
+            }
+
+            $stmtUpdateSec = $pdo->prepare("UPDATE survey_sections SET title = ?, section_type = ?, sort_order = ? WHERE id = ? AND survey_id = ?");
+            $stmtInsertSec = $pdo->prepare("INSERT INTO survey_sections (survey_id, title, section_type, sort_order) VALUES (?, ?, ?, ?)");
+            $stmtUpdateQ = $pdo->prepare("UPDATE survey_questions SET section_id = ?, question_text = ?, question_description = ?, question_type = ?, options_json = ?, is_required = ?, sort_order = ? WHERE id = ?");
+            $stmtInsertQ = $pdo->prepare("INSERT INTO survey_questions (section_id, question_text, question_description, question_type, options_json, is_required, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)");
+
+            $keptSectionIds = [];
+            $keptQuestionIds = [];
+
             foreach ($input['sections'] as $sIndex => $section) {
                 $secTitle = trim($section['title'] ?? ('ส่วนที่ ' . ($sIndex + 1)));
                 $secType = $section['section_type'] ?? 'rating';
-                
-                $stmtSec = $pdo->prepare("INSERT INTO survey_sections (survey_id, title, section_type, sort_order) VALUES (?, ?, ?, ?)");
-                $stmtSec->execute([$id, $secTitle, $secType, $sIndex + 1]);
-                $sectionId = $pdo->lastInsertId();
-                
+                $secSortOrder = $sIndex + 1;
+
+                $matchedSectionId = null;
+                $reqSecId = isset($section['id']) && is_numeric($section['id']) ? (int)$section['id'] : 0;
+
+                if ($reqSecId > 0 && isset($existingSectionMap[$reqSecId]) && !isset($keptSectionIds[$reqSecId])) {
+                    $matchedSectionId = $reqSecId;
+                } elseif (!$hasExplicitIds) {
+                    foreach ($existingSections as $es) {
+                        $eid = (int)$es['id'];
+                        if (!isset($keptSectionIds[$eid]) && trim($es['title']) === $secTitle) {
+                            $matchedSectionId = $eid;
+                            break;
+                        }
+                    }
+                    if ($matchedSectionId === null && isset($existingSections[$sIndex])) {
+                        $eid = (int)$existingSections[$sIndex]['id'];
+                        if (!isset($keptSectionIds[$eid])) {
+                            $matchedSectionId = $eid;
+                        }
+                    }
+                }
+
+                if ($matchedSectionId !== null) {
+                    $stmtUpdateSec->execute([$secTitle, $secType, $secSortOrder, $matchedSectionId, $id]);
+                    $sectionId = $matchedSectionId;
+                } else {
+                    $stmtInsertSec->execute([$id, $secTitle, $secType, $secSortOrder]);
+                    $sectionId = (int)$pdo->lastInsertId();
+                }
+                $keptSectionIds[$sectionId] = true;
+
                 if (!empty($section['questions']) && is_array($section['questions'])) {
                     foreach ($section['questions'] as $qIndex => $question) {
                         $qText = trim($question['question_text'] ?? '');
                         if (empty($qText)) continue;
-                        
+
                         $qDescription = trim($question['question_description'] ?? $question['description'] ?? '');
                         $qType = $question['question_type'] ?? 'rating';
                         $optionsJson = null;
                         if (!empty($question['options']) && is_array($question['options'])) {
-                            $cleanOpts = array_values(array_filter(array_map('trim', $question['options'])));
+                            $cleanOpts = array_values(array_filter(array_map('trim', $question['options']), function($v) {
+                                return $v !== '';
+                            }));
                             if (!empty($cleanOpts)) {
                                 $optionsJson = json_encode($cleanOpts, JSON_UNESCAPED_UNICODE);
                             }
                         }
-                        
-                        $stmtQ = $pdo->prepare("INSERT INTO survey_questions (section_id, question_text, question_description, question_type, options_json, is_required, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                        $stmtQ->execute([
-                            $sectionId, 
-                            $qText, 
-                            $qDescription,
-                            $qType,
-                            $optionsJson,
-                            isset($question['is_required']) ? ($question['is_required'] ? 1 : 0) : 1,
-                            $qIndex + 1
-                        ]);
+                        $isRequired = isset($question['is_required']) ? ($question['is_required'] ? 1 : 0) : 1;
+                        $qSortOrder = $qIndex + 1;
+
+                        $matchedQuestionId = null;
+                        $reqQId = isset($question['id']) && is_numeric($question['id']) ? (int)$question['id'] : 0;
+
+                        if ($reqQId > 0 && isset($existingQuestionMap[$reqQId]) && !isset($keptQuestionIds[$reqQId])) {
+                            $matchedQuestionId = $reqQId;
+                        } elseif (!$hasExplicitIds) {
+                            foreach ($existingQuestions as $eq) {
+                                $eqId = (int)$eq['id'];
+                                if (!isset($keptQuestionIds[$eqId]) && (int)$eq['section_id'] === $sectionId && trim($eq['question_text']) === $qText) {
+                                    $matchedQuestionId = $eqId;
+                                    break;
+                                }
+                            }
+                            if ($matchedQuestionId === null) {
+                                foreach ($existingQuestions as $eq) {
+                                    $eqId = (int)$eq['id'];
+                                    if (!isset($keptQuestionIds[$eqId]) && trim($eq['question_text']) === $qText) {
+                                        $matchedQuestionId = $eqId;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        if ($matchedQuestionId !== null) {
+                            $stmtUpdateQ->execute([
+                                $sectionId,
+                                $qText,
+                                $qDescription,
+                                $qType,
+                                $optionsJson,
+                                $isRequired,
+                                $qSortOrder,
+                                $matchedQuestionId
+                            ]);
+                            $questionId = $matchedQuestionId;
+                        } else {
+                            $stmtInsertQ->execute([
+                                $sectionId,
+                                $qText,
+                                $qDescription,
+                                $qType,
+                                $optionsJson,
+                                $isRequired,
+                                $qSortOrder
+                            ]);
+                            $questionId = (int)$pdo->lastInsertId();
+                        }
+                        $keptQuestionIds[$questionId] = true;
                     }
                 }
+            }
+
+            // Delete ONLY questions that were removed
+            $questionIdsToDelete = [];
+            foreach ($existingQuestionMap as $eqId => $_) {
+                if (!isset($keptQuestionIds[$eqId])) {
+                    $questionIdsToDelete[] = $eqId;
+                }
+            }
+            if (!empty($questionIdsToDelete)) {
+                $placeholders = implode(',', array_fill(0, count($questionIdsToDelete), '?'));
+                $stmtDelQ = $pdo->prepare("DELETE FROM survey_questions WHERE id IN ($placeholders)");
+                $stmtDelQ->execute($questionIdsToDelete);
+            }
+
+            // Delete ONLY sections that were removed
+            $sectionIdsToDelete = [];
+            foreach ($existingSectionMap as $esId => $_) {
+                if (!isset($keptSectionIds[$esId])) {
+                    $sectionIdsToDelete[] = $esId;
+                }
+            }
+            if (!empty($sectionIdsToDelete)) {
+                $placeholders = implode(',', array_fill(0, count($sectionIdsToDelete), '?'));
+                $stmtDelS = $pdo->prepare("DELETE FROM survey_sections WHERE survey_id = ? AND id IN ($placeholders)");
+                $stmtDelS->execute(array_merge([$id], $sectionIdsToDelete));
             }
         }
         

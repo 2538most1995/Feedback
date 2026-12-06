@@ -1,6 +1,8 @@
 // Survey Manager JS - Full Interactive Visual Builder & API Sync
 
 let currentSurveyId = null;
+let currentSurveyResponseCount = 0;
+let preserveIdsOnSave = false;
 let sectionSeq = 0;
 let questionSeq = 0;
 
@@ -129,6 +131,8 @@ async function loadSurveyData(id) {
         }
 
         const survey = res.data;
+        currentSurveyResponseCount = parseInt(survey.response_count || 0, 10);
+        preserveIdsOnSave = true;
         document.getElementById('surveyTitle').value = survey.title || '';
         document.getElementById('surveyDesc').value = survey.description || '';
         document.getElementById('surveyCategory').value = survey.category || 'บริการทั่วไป';
@@ -159,9 +163,10 @@ function addSection(data = null) {
 
     const title = data ? data.title : `ส่วนที่ ${container.querySelectorAll('.section-card').length + 1}: การประเมิน`;
     const secType = data ? (data.section_type || 'rating') : 'rating';
+    const dbSecId = data && data.id ? parseInt(data.id, 10) : '';
 
     const secHtml = `
-        <div class="section-card animate-slide-up" id="section_${secId}">
+        <div class="section-card animate-slide-up" id="section_${secId}" data-db-id="${dbSecId}">
             <div class="section-header">
                 <div style="display: flex; gap: 10px; align-items: center; flex: 1; min-width: 280px;">
                     <i class="fas fa-layer-group" style="color: var(--primary); font-size: 1.1rem;"></i>
@@ -207,7 +212,13 @@ function removeSection(secId) {
     }
 
     const el = document.getElementById(`section_${secId}`);
-    if (el) el.remove();
+    if (!el) return;
+    if (el.dataset.dbId && currentSurveyResponseCount > 0) {
+        if (!confirm('แบบประเมินนี้มีผู้ตอบแล้ว การลบส่วนนี้จะลบคำตอบเดิมของทุกข้อคำถามในส่วนนี้ด้วย ต้องการลบใช่หรือไม่?')) {
+            return;
+        }
+    }
+    el.remove();
 }
 
 function moveSection(secId, direction) {
@@ -236,9 +247,10 @@ function addQuestion(secId, qData = null) {
     const qType = qData ? qData.question_type || 'rating' : 'rating';
     const isReq = qData ? (qData.is_required !== 0 && qData.is_required !== false) : true;
     const options = qData && Array.isArray(qData.options) ? qData.options : (['radio', 'checkbox', 'dropdown'].includes(qType) ? ['ตัวเลือกที่ 1', 'ตัวเลือกที่ 2'] : []);
+    const dbQId = qData && qData.id ? parseInt(qData.id, 10) : '';
 
     const qHtml = `
-        <div class="question-card" id="q_${qId}">
+        <div class="question-card" id="q_${qId}" data-db-id="${dbQId}">
             <div class="question-num">#</div>
             <div class="question-content">
                 <div class="question-row">
@@ -350,6 +362,11 @@ function addOptionItem(qId, textValue = '') {
 function removeQuestion(qId) {
     const qEl = document.getElementById(`q_${qId}`);
     if (!qEl) return;
+    if (qEl.dataset.dbId && currentSurveyResponseCount > 0) {
+        if (!confirm('แบบประเมินนี้มีผู้ตอบแล้ว การลบข้อคำถามนี้จะลบคำตอบเดิมของข้อนี้ด้วย (หากต้องการแค่แก้ไขข้อความหรือตัวเลือก ให้แก้ไขโดยตรงโดยไม่ต้องลบ) ต้องการลบใช่หรือไม่?')) {
+            return;
+        }
+    }
     const secEl = qEl.closest('.section-card');
     qEl.remove();
     if (secEl) {
@@ -457,7 +474,10 @@ function collectSurveyPayload(status) {
                 }
             }
 
+            const dbQId = qCard.dataset.dbId ? parseInt(qCard.dataset.dbId, 10) : null;
+
             questions.push({
+                id: dbQId,
                 question_text: qText,
                 question_description: qDescription,
                 question_type: qType,
@@ -467,7 +487,10 @@ function collectSurveyPayload(status) {
             });
         }
 
+        const dbSecId = secEl.dataset.dbId ? parseInt(secEl.dataset.dbId, 10) : null;
+
         sections.push({
+            id: dbSecId,
             title: secTitle,
             section_type: secType,
             sort_order: sIdx + 1,
@@ -477,6 +500,7 @@ function collectSurveyPayload(status) {
 
     return {
         id: currentSurveyId,
+        preserve_ids: preserveIdsOnSave,
         title: title,
         description: desc,
         category: category,
@@ -1080,6 +1104,7 @@ function updateImportButtonState() {
 function applyImportToEditor() {
     if (!parsedImportSurvey) return;
 
+    preserveIdsOnSave = false;
     loadSurveyFromObject(parsedImportSurvey);
     closeModal('importModal');
     showToast('นำเข้าข้อมูลแบบประเมินลงในตัวสร้างฟอร์มเรียบร้อยแล้ว', 'success');
