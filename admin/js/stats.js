@@ -82,6 +82,7 @@ function hideStatsAndShowEmpty() {
     const skeleton = document.getElementById('statsLoadingSkeleton');
     const exportBtn = document.getElementById('exportExcelBtn');
     const exportSpssBtn = document.getElementById('exportSpssBtn');
+    const shareBtn = document.getElementById('shareReportBtn');
     const mobileStickyBar = document.getElementById('statsMobileStickyBar');
 
     if (statsArea) statsArea.style.display = 'none';
@@ -92,6 +93,7 @@ function hideStatsAndShowEmpty() {
     }
     if (exportBtn) exportBtn.disabled = true;
     if (exportSpssBtn) exportSpssBtn.disabled = true;
+    if (shareBtn) shareBtn.disabled = true;
     if (mobileStickyBar) mobileStickyBar.classList.remove('is-visible');
 }
 
@@ -101,6 +103,7 @@ async function loadSurveyStats(surveyId) {
     const skeleton = document.getElementById('statsLoadingSkeleton');
     const exportBtn = document.getElementById('exportExcelBtn');
     const exportSpssBtn = document.getElementById('exportSpssBtn');
+    const shareBtn = document.getElementById('shareReportBtn');
     const mobileStickyBar = document.getElementById('statsMobileStickyBar');
 
     if (!statsArea) return;
@@ -111,6 +114,7 @@ async function loadSurveyStats(surveyId) {
     if (skeleton) skeleton.style.display = 'block';
     if (exportBtn) exportBtn.disabled = true;
     if (exportSpssBtn) exportSpssBtn.disabled = true;
+    if (shareBtn) shareBtn.disabled = true;
     if (mobileStickyBar) mobileStickyBar.classList.remove('is-visible');
 
     try {
@@ -155,6 +159,7 @@ async function loadSurveyStats(surveyId) {
         statsArea.style.display = 'block';
         if (exportBtn) exportBtn.disabled = false;
         if (exportSpssBtn) exportSpssBtn.disabled = false;
+        if (shareBtn) shareBtn.disabled = false;
         if (mobileStickyBar) mobileStickyBar.classList.add('is-visible');
 
         // Update overview cards
@@ -742,6 +747,96 @@ function renderQuestionTable(questions) {
             <td style="text-align:center;">${q.count || 0}</td>
         </tr>
     `).join('');
+}
+
+function getPublicReportUrl() {
+    if (!currentSurveyId || !currentStatsData || !currentStatsData.share_token) return '';
+    const baseUrl = window.location.origin + window.location.pathname.replace(/\/admin\/.*$/, '');
+    return `${baseUrl}/report.html?id=${encodeURIComponent(currentSurveyId)}&token=${encodeURIComponent(currentStatsData.share_token)}`;
+}
+
+function openShareReportModal() {
+    const shareUrl = getPublicReportUrl();
+    if (!shareUrl) {
+        showToast('กรุณาเลือกแบบประเมินก่อนแชร์รายงาน', 'warning');
+        return;
+    }
+
+    const dialog = document.getElementById('shareReportDialog');
+    const titleEl = document.getElementById('shareReportSurveyTitle');
+    const urlInput = document.getElementById('shareReportUrlInput');
+    const openLink = document.getElementById('openPublicReportLink');
+    const qrBox = document.getElementById('shareReportQrBox');
+
+    if (titleEl) {
+        titleEl.textContent = (currentStatsData.survey && currentStatsData.survey.title) || `แบบประเมิน #${currentSurveyId}`;
+    }
+    if (urlInput) urlInput.value = shareUrl;
+    if (openLink) openLink.href = shareUrl;
+
+    if (qrBox) {
+        qrBox.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+            new QRCode(qrBox, {
+                text: shareUrl,
+                width: 200,
+                height: 200,
+                colorDark: '#1E293B',
+                colorLight: '#FFFFFF',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        } else {
+            const img = document.createElement('img');
+            img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`;
+            img.alt = 'QR Code รายงานผล';
+            img.style.width = '200px';
+            img.style.height = '200px';
+            qrBox.appendChild(img);
+        }
+    }
+
+    if (dialog && !dialog.open) {
+        dialog.showModal();
+    }
+}
+
+function closeShareReportModal() {
+    const dialog = document.getElementById('shareReportDialog');
+    if (dialog && dialog.open) {
+        dialog.close();
+    }
+}
+
+function copyShareReportUrl() {
+    const shareUrl = getPublicReportUrl();
+    if (!shareUrl) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl)
+            .then(() => showToast('คัดลอกลิงก์รายงานเรียบร้อยแล้ว', 'success'))
+            .catch(() => prompt('คัดลอกลิงก์รายงานด้านล่างนี้:', shareUrl));
+    } else {
+        prompt('คัดลอกลิงก์รายงานด้านล่างนี้:', shareUrl);
+    }
+}
+
+function downloadShareReportQr() {
+    const qrBox = document.getElementById('shareReportQrBox');
+    if (!qrBox) return;
+    const canvas = qrBox.querySelector('canvas');
+    const img = qrBox.querySelector('img');
+    const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+    if (!dataUrl) {
+        showToast('ไม่สามารถดาวน์โหลด QR Code ได้', 'error');
+        return;
+    }
+    const surveyTitle = (currentStatsData && currentStatsData.survey && currentStatsData.survey.title) || `report_${currentSurveyId}`;
+    const link = document.createElement('a');
+    link.download = `QR_Report_${surveyTitle.replace(/[^a-zA-Z0-9ก-๙]/g, '_').slice(0, 50)}.png`;
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    showToast('ดาวน์โหลด QR Code รายงานผลสำเร็จ', 'success');
 }
 
 async function exportToSpss() {

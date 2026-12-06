@@ -1,7 +1,6 @@
 <?php
 // /Applications/MAMP/htdocs/Feedback/api/stats.php
 require_once 'config.php';
-requireAuth();
 
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method !== 'GET') {
@@ -10,54 +9,32 @@ if ($method !== 'GET') {
 
 $type = $_GET['type'] ?? '';
 
-if ($type === 'overview') {
+if ($type !== 'public_report') {
+    requireAuth();
+}
+
+function generatePublicReportToken(array $survey, string $dbName, string $dbPass): string {
+    $secret = getenv('REPORT_SHARE_SECRET') ?: hash('sha256', $dbName . '|' . $dbPass . '|feedback_public_report_v1');
+    $payload = 'public-report:' . (int)($survey['id'] ?? 0) . ':' . (string)($survey['created_at'] ?? '');
+    return substr(hash_hmac('sha256', $payload, $secret), 0, 20);
+}
+
+function buildSurveyStatsPayload(PDO $pdo, int $id, array $survey, bool $isPublic = false): array {
     $stats = [];
-    $stmt = $pdo->query("SELECT COUNT(*) as c FROM surveys");
-    $stats['total_surveys'] = (int)$stmt->fetch()['c'];
 
-    $stmt = $pdo->query("SELECT COUNT(*) as c FROM surveys WHERE status = 'published'");
-    $stats['published_count'] = (int)$stmt->fetch()['c'];
-
-    $stmt = $pdo->query("SELECT COUNT(*) as c FROM responses");
-    $stats['total_responses'] = (int)$stmt->fetch()['c'];
-
-    $stmt = $pdo->query("SELECT AVG(rating_value) as a FROM response_answers WHERE rating_value IS NOT NULL");
-    $stats['avg_rating'] = round((float)$stmt->fetch()['a'], 2);
-
-    // Rating distribution for donut chart
-    $stmt = $pdo->query("SELECT rating_value, COUNT(*) as count FROM response_answers WHERE rating_value IS NOT NULL GROUP BY rating_value ORDER BY rating_value DESC");
-    $distribution = [];
-    foreach ($stmt->fetchAll() as $row) {
-        $distribution[(string)$row['rating_value']] = (int)$row['count'];
+    if ($isPublic) {
+        $stats['survey'] = [
+            'id' => (int)$survey['id'],
+            'title' => (string)($survey['title'] ?? ''),
+            'category' => (string)($survey['category'] ?? ''),
+            'description' => (string)($survey['description'] ?? ''),
+            'status' => (string)($survey['status'] ?? ''),
+            'created_at' => (string)($survey['created_at'] ?? ''),
+            'updated_at' => (string)($survey['updated_at'] ?? '')
+        ];
+    } else {
+        $stats['survey'] = $survey;
     }
-    $stats['rating_distribution'] = $distribution;
-
-    jsonResponse($stats);
-} elseif ($type === 'recent_surveys') {
-    $stmt = $pdo->query("SELECT s.*, 
-        (SELECT COUNT(*) FROM responses WHERE survey_id = s.id) as response_count,
-        (SELECT ROUND(AVG(ra.rating_value), 2) FROM response_answers ra JOIN responses r ON ra.response_id = r.id WHERE r.survey_id = s.id AND ra.rating_value IS NOT NULL) as avg_rating
-        FROM surveys s ORDER BY created_at DESC LIMIT 5");
-    jsonResponse($stmt->fetchAll());
-} elseif ($type === 'recent') {
-    $stmt = $pdo->query("
-        SELECT r.*, s.title as survey_title,
-        (SELECT ROUND(AVG(ra.rating_value), 2) FROM response_answers ra WHERE ra.response_id = r.id AND ra.rating_value IS NOT NULL) as avg_rating
-        FROM responses r 
-        JOIN surveys s ON r.survey_id = s.id 
-        ORDER BY r.submitted_at DESC LIMIT 10
-    ");
-    jsonResponse($stmt->fetchAll());
-} elseif ($type === 'survey') {
-    $id = $_GET['id'] ?? null;
-    if (!$id) jsonResponse(null, 400, "Missing survey ID");
-
-    $stats = [];
-
-    // Survey info
-    $stmt = $pdo->prepare("SELECT * FROM surveys WHERE id = ?");
-    $stmt->execute([$id]);
-    $stats['survey'] = $stmt->fetch();
 
     // Total responses
     $stmt = $pdo->prepare("SELECT COUNT(*) as c FROM responses WHERE survey_id = ?");
@@ -97,7 +74,7 @@ if ($type === 'overview') {
     }
     $stats['distribution'] = $distribution;
 
-    // Demographics
+    // Demographics summary
     $stmt = $pdo->prepare("SELECT gender, COUNT(*) as count FROM responses WHERE survey_id = ? AND gender != '' GROUP BY gender");
     $stmt->execute([$id]);
     $stats['gender'] = $stmt->fetchAll();
@@ -110,7 +87,7 @@ if ($type === 'overview') {
     $stmt->execute([$id]);
     $stats['role'] = $stmt->fetchAll();
 
-    // Dynamic breakdown for all choice-based questions (e.g. Section 1: เพศ, อายุ, อาชีพหลัก, ระดับการศึกษา, กลุ่มเรียน, จำนวนฐาน ฯลฯ)
+    // Dynamic breakdown for all choice-based questions (Section 1: เพศ, อายุ, อาชีพหลัก, ระดับการศึกษา, กลุ่มเรียน, จำนวนฐาน ฯลฯ)
     $stmtDemoQ = $pdo->prepare("SELECT q.id, q.question_text, q.question_type, q.options_json, ss.title AS section_title, ss.section_type
         FROM survey_questions q
         JOIN survey_sections ss ON q.section_id = ss.id
@@ -164,7 +141,6 @@ if ($type === 'overview') {
                 }
             }
         } else {
-            // Fallback to responses summary columns for legacy/sample surveys without demographic response_answers
             $lowerText = mb_strtolower($qText, 'UTF-8');
             if (mb_strpos($lowerText, 'เพศ') !== false && !empty($stats['gender'])) {
                 foreach ($stats['gender'] as $gRow) {
@@ -232,16 +208,104 @@ if ($type === 'overview') {
     }
     $stats['demographic_questions'] = $demographicBreakdown;
 
-    // Text responses
-    $stmt = $pdo->prepare("SELECT q.question_text, ra.text_value
+    // Open-ended text comments only (question_type = 'text')
+    $stmtComments = $pdo->prepare("SELECT q.id AS question_id, q.question_text, ra.text_value, r.submitted_at
         FROM response_answers ra
         JOIN survey_questions q ON ra.question_id = q.id
+        JOIN survey_sections ss ON q.section_id = ss.id
         JOIN responses r ON ra.response_id = r.id
-        WHERE r.survey_id = ? AND ra.text_value IS NOT NULL AND ra.text_value != ''
-        ORDER BY r.submitted_at DESC");
-    $stmt->execute([$id]);
-    $stats['text_responses'] = $stmt->fetchAll();
+        WHERE r.survey_id = ? AND q.question_type = 'text' AND ra.text_value IS NOT NULL AND TRIM(ra.text_value) != ''
+        ORDER BY ss.sort_order ASC, q.sort_order ASC, r.submitted_at DESC");
+    $stmtComments->execute([$id]);
+    $stats['text_comments'] = $stmtComments->fetchAll();
 
+    if (!$isPublic) {
+        // Keep legacy text_responses for admin compatibility
+        $stmt = $pdo->prepare("SELECT q.question_text, ra.text_value
+            FROM response_answers ra
+            JOIN survey_questions q ON ra.question_id = q.id
+            JOIN responses r ON ra.response_id = r.id
+            WHERE r.survey_id = ? AND ra.text_value IS NOT NULL AND ra.text_value != ''
+            ORDER BY r.submitted_at DESC");
+        $stmt->execute([$id]);
+        $stats['text_responses'] = $stmt->fetchAll();
+    }
+
+    return $stats;
+}
+
+if ($type === 'overview') {
+    $stats = [];
+    $stmt = $pdo->query("SELECT COUNT(*) as c FROM surveys");
+    $stats['total_surveys'] = (int)$stmt->fetch()['c'];
+
+    $stmt = $pdo->query("SELECT COUNT(*) as c FROM surveys WHERE status = 'published'");
+    $stats['published_count'] = (int)$stmt->fetch()['c'];
+
+    $stmt = $pdo->query("SELECT COUNT(*) as c FROM responses");
+    $stats['total_responses'] = (int)$stmt->fetch()['c'];
+
+    $stmt = $pdo->query("SELECT AVG(rating_value) as a FROM response_answers WHERE rating_value IS NOT NULL");
+    $stats['avg_rating'] = round((float)$stmt->fetch()['a'], 2);
+
+    // Rating distribution for donut chart
+    $stmt = $pdo->query("SELECT rating_value, COUNT(*) as count FROM response_answers WHERE rating_value IS NOT NULL GROUP BY rating_value ORDER BY rating_value DESC");
+    $distribution = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $distribution[(string)$row['rating_value']] = (int)$row['count'];
+    }
+    $stats['rating_distribution'] = $distribution;
+
+    jsonResponse($stats);
+} elseif ($type === 'recent_surveys') {
+    $stmt = $pdo->query("SELECT s.*, 
+        (SELECT COUNT(*) FROM responses WHERE survey_id = s.id) as response_count,
+        (SELECT ROUND(AVG(ra.rating_value), 2) FROM response_answers ra JOIN responses r ON ra.response_id = r.id WHERE r.survey_id = s.id AND ra.rating_value IS NOT NULL) as avg_rating
+        FROM surveys s ORDER BY created_at DESC LIMIT 5");
+    jsonResponse($stmt->fetchAll());
+} elseif ($type === 'recent') {
+    $stmt = $pdo->query("
+        SELECT r.*, s.title as survey_title,
+        (SELECT ROUND(AVG(ra.rating_value), 2) FROM response_answers ra WHERE ra.response_id = r.id AND ra.rating_value IS NOT NULL) as avg_rating
+        FROM responses r 
+        JOIN surveys s ON r.survey_id = s.id 
+        ORDER BY r.submitted_at DESC LIMIT 10
+    ");
+    jsonResponse($stmt->fetchAll());
+} elseif ($type === 'survey') {
+    $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+    if (!$id) jsonResponse(null, 400, "Missing survey ID");
+
+    $stmt = $pdo->prepare("SELECT * FROM surveys WHERE id = ?");
+    $stmt->execute([$id]);
+    $survey = $stmt->fetch();
+    if (!$survey) jsonResponse(null, 404, "ไม่พบแบบประเมินที่ระบุ");
+
+    $stats = buildSurveyStatsPayload($pdo, $id, $survey, false);
+    $stats['share_token'] = generatePublicReportToken($survey, (string)($db ?? ''), (string)($pass ?? ''));
+
+    jsonResponse($stats);
+} elseif ($type === 'public_report') {
+    $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+    $token = trim((string)($_GET['token'] ?? ''));
+
+    if (!$id || $token === '') {
+        jsonResponse(null, 403, "ลิงก์รายงานไม่ถูกต้องหรือไม่มีรหัสเข้าถึง");
+    }
+
+    $stmt = $pdo->prepare("SELECT * FROM surveys WHERE id = ?");
+    $stmt->execute([$id]);
+    $survey = $stmt->fetch();
+    if (!$survey) {
+        jsonResponse(null, 404, "ไม่พบแบบประเมินที่ระบุ");
+    }
+
+    $expectedToken = generatePublicReportToken($survey, (string)($db ?? ''), (string)($pass ?? ''));
+    if (!hash_equals($expectedToken, $token)) {
+        jsonResponse(null, 403, "ลิงก์รายงานไม่ถูกต้องหรือไม่มีสิทธิ์เข้าถึง");
+    }
+
+    $stats = buildSurveyStatsPayload($pdo, $id, $survey, true);
     jsonResponse($stats);
 } elseif ($type === 'export') {
     $id = $_GET['id'] ?? null;
