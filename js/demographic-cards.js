@@ -262,8 +262,8 @@
             inlineStyle = `--tm-c1: ${c1.toFixed(2)}fr; --tm-c2: 1fr;`;
         } else if (count === 3) {
             const rightSum = shown[1].count + shown[2].count;
-            const c1 = Math.max(0.85, Math.min(1.6, shown[0].count / Math.max(1, rightSum) * 1.15));
-            const r1 = Math.max(0.8, Math.min(2.0, shown[1].count / Math.max(1, shown[2].count)));
+            const c1 = Math.max(0.85, Math.min(1.5, shown[0].count / Math.max(1, rightSum) * 1.15));
+            const r1 = Math.max(0.9, Math.min(1.35, shown[1].count / Math.max(1, shown[2].count)));
             inlineStyle = `--tm-c1: ${c1.toFixed(2)}fr; --tm-c2: 1fr; --tm-r1: ${r1.toFixed(2)}fr; --tm-r2: 1fr;`;
         }
 

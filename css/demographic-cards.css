@@ -290,7 +290,8 @@
 .viz-treemap {
     display: grid;
     gap: 8px;
-    height: 158px;
+    min-height: 164px;
+    height: 100%;
     width: 100%;
 }
 
@@ -304,7 +305,7 @@
 
 .viz-treemap.layout-3 {
     grid-template-columns: var(--tm-c1, 1.15fr) var(--tm-c2, 1fr);
-    grid-template-rows: var(--tm-r1, 1.3fr) var(--tm-r2, 1fr);
+    grid-template-rows: minmax(74px, var(--tm-r1, 1.2fr)) minmax(74px, var(--tm-r2, 1fr));
 }
 
 .viz-treemap.layout-3 .viz-tm-tile:first-child {
@@ -313,12 +314,12 @@
 
 .viz-treemap.layout-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(74px, 1fr));
 }
 
 .viz-tm-tile {
     border-radius: 12px;
-    padding: 10px 12px;
+    padding: 6px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -338,21 +339,22 @@
 .viz-tm-count {
     font-size: 1.55rem;
     font-weight: 800;
-    line-height: 1.1;
+    line-height: 1.15;
     color: #0F172A;
     font-variant-numeric: tabular-nums;
 }
 
 .viz-treemap.layout-3 .viz-tm-tile:not(:first-child) .viz-tm-count,
 .viz-treemap.layout-4 .viz-tm-tile .viz-tm-count {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
 }
 
 .viz-tm-label {
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: 600;
+    line-height: 1.25;
     color: #1E293B;
-    margin-top: 3px;
+    margin-top: 2px;
     max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
