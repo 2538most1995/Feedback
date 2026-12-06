@@ -110,6 +110,128 @@ if ($type === 'overview') {
     $stmt->execute([$id]);
     $stats['role'] = $stmt->fetchAll();
 
+    // Dynamic breakdown for all choice-based questions (e.g. Section 1: เพศ, อายุ, อาชีพหลัก, ระดับการศึกษา, กลุ่มเรียน, จำนวนฐาน ฯลฯ)
+    $stmtDemoQ = $pdo->prepare("SELECT q.id, q.question_text, q.question_type, q.options_json, ss.title AS section_title, ss.section_type
+        FROM survey_questions q
+        JOIN survey_sections ss ON q.section_id = ss.id
+        WHERE ss.survey_id = ? AND q.question_type IN ('radio', 'dropdown', 'checkbox')
+        ORDER BY ss.sort_order ASC, q.sort_order ASC, q.id ASC");
+    $stmtDemoQ->execute([$id]);
+    $demoQuestions = $stmtDemoQ->fetchAll();
+
+    $stmtDemoAns = $pdo->prepare("SELECT ra.question_id, ra.text_value
+        FROM response_answers ra
+        JOIN responses r ON ra.response_id = r.id
+        WHERE r.survey_id = ? AND ra.text_value IS NOT NULL AND TRIM(ra.text_value) != ''");
+    $stmtDemoAns->execute([$id]);
+    $answersByQ = [];
+    foreach ($stmtDemoAns->fetchAll() as $row) {
+        $answersByQ[(int)$row['question_id']][] = trim((string)$row['text_value']);
+    }
+
+    $demographicBreakdown = [];
+    foreach ($demoQuestions as $dq) {
+        $qId = (int)$dq['id'];
+        $qText = trim((string)$dq['question_text']);
+        $qType = (string)$dq['question_type'];
+        $definedOptions = [];
+        if (!empty($dq['options_json'])) {
+            $decoded = json_decode($dq['options_json'], true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $opt) {
+                    $optStr = trim((string)$opt);
+                    if ($optStr !== '' && !in_array($optStr, $definedOptions, true)) {
+                        $definedOptions[] = $optStr;
+                    }
+                }
+            }
+        }
+
+        $rawValues = $answersByQ[$qId] ?? [];
+        $counts = [];
+        $totalAnswered = 0;
+
+        if (!empty($rawValues)) {
+            $totalAnswered = count($rawValues);
+            foreach ($rawValues as $val) {
+                if ($qType === 'checkbox') {
+                    $parts = array_filter(array_map('trim', explode(',', $val)), function($v) { return $v !== ''; });
+                    foreach ($parts as $part) {
+                        $counts[$part] = ($counts[$part] ?? 0) + 1;
+                    }
+                } else {
+                    $counts[$val] = ($counts[$val] ?? 0) + 1;
+                }
+            }
+        } else {
+            // Fallback to responses summary columns for legacy/sample surveys without demographic response_answers
+            $lowerText = mb_strtolower($qText, 'UTF-8');
+            if (mb_strpos($lowerText, 'เพศ') !== false && !empty($stats['gender'])) {
+                foreach ($stats['gender'] as $gRow) {
+                    $label = trim((string)$gRow['gender']);
+                    if ($label !== '') {
+                        $c = (int)$gRow['count'];
+                        $counts[$label] = $c;
+                        $totalAnswered += $c;
+                    }
+                }
+            } elseif (mb_strpos($lowerText, 'อายุ') !== false && !empty($stats['age_range'])) {
+                foreach ($stats['age_range'] as $aRow) {
+                    $label = trim((string)$aRow['age_range']);
+                    if ($label !== '') {
+                        $c = (int)$aRow['count'];
+                        $counts[$label] = $c;
+                        $totalAnswered += $c;
+                    }
+                }
+            } elseif ((mb_strpos($lowerText, 'บทบาท') !== false || mb_strpos($lowerText, 'สถานะ') !== false || mb_strpos($lowerText, 'อาชีพ') !== false) && !empty($stats['role'])) {
+                foreach ($stats['role'] as $rRow) {
+                    $label = trim((string)$rRow['role']);
+                    if ($label !== '') {
+                        $c = (int)$rRow['count'];
+                        $counts[$label] = $c;
+                        $totalAnswered += $c;
+                    }
+                }
+            }
+        }
+
+        $items = [];
+        $seenLabels = [];
+        foreach ($definedOptions as $optLabel) {
+            $c = (int)($counts[$optLabel] ?? 0);
+            $items[] = [
+                'label' => $optLabel,
+                'count' => $c,
+                'percent' => $totalAnswered > 0 ? round(($c / $totalAnswered) * 100, 1) : 0,
+                'is_defined' => true
+            ];
+            $seenLabels[$optLabel] = true;
+        }
+        foreach ($counts as $ansLabel => $c) {
+            if (!isset($seenLabels[$ansLabel])) {
+                $items[] = [
+                    'label' => $ansLabel,
+                    'count' => (int)$c,
+                    'percent' => $totalAnswered > 0 ? round(((int)$c / $totalAnswered) * 100, 1) : 0,
+                    'is_defined' => false
+                ];
+            }
+        }
+
+        $demographicBreakdown[] = [
+            'id' => $qId,
+            'section_title' => (string)$dq['section_title'],
+            'section_type' => (string)$dq['section_type'],
+            'question_text' => $qText,
+            'question_type' => $qType,
+            'total_answered' => $totalAnswered,
+            'options_count' => count($definedOptions),
+            'items' => $items
+        ];
+    }
+    $stats['demographic_questions'] = $demographicBreakdown;
+
     // Text responses
     $stmt = $pdo->prepare("SELECT q.question_text, ra.text_value
         FROM response_answers ra

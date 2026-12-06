@@ -3,9 +3,13 @@
 let currentSurveyId = null;
 let currentStatsData = null;
 let surveyCombobox = null;
+let demographicChartInstances = [];
+let demographicQuestionsStore = [];
+let activeDemographicDetail = null;
 
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
+    setupDialogLightDismissFallback();
 
     // Check if survey ID is in URL
     const urlParams = new URLSearchParams(window.location.search);
@@ -272,81 +276,457 @@ function renderBarChart(questions) {
     ctx._chartInstance = chart;
 }
 
+function escapeHtmlText(text) {
+    if (text === null || text === undefined) return '';
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function setupDialogLightDismissFallback() {
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const outside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    document.querySelectorAll('dialog[closedby="any"]').forEach(dialog => {
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+        dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+    });
+}
+
+function getDemographicMeta(questionText, index) {
+    const text = (questionText || '').toLowerCase();
+    if (text.includes('เพศ')) {
+        return { icon: 'fas fa-venus-mars', color: '#EC4899', barColor: 'rgba(236, 72, 153, 0.82)', chartType: 'pie' };
+    }
+    if (text.includes('อายุ')) {
+        return { icon: 'fas fa-birthday-cake', color: '#10B981', barColor: 'rgba(16, 185, 129, 0.82)', chartType: 'bar', preserveOptionOrder: true };
+    }
+    if (text.includes('อาชีพ') || text.includes('บทบาท') || text.includes('สถานะ')) {
+        return { icon: 'fas fa-user-tag', color: '#F59E0B', barColor: 'rgba(245, 158, 11, 0.85)', chartType: 'bar' };
+    }
+    if (text.includes('การศึกษา') || text.includes('ระดับชั้น') || text.includes('วุฒิ')) {
+        return { icon: 'fas fa-graduation-cap', color: '#8B5CF6', barColor: 'rgba(139, 92, 246, 0.82)', chartType: 'bar', preserveOptionOrder: true };
+    }
+    if (text.includes('กลุ่มเรียน') || text.includes('ศูนย์') || text.includes('ตำบล') || text.includes('ห้อง') || text.includes('สังกัด')) {
+        return { icon: 'fas fa-school', color: '#0284C7', barColor: 'rgba(2, 132, 199, 0.84)', chartType: 'bar' };
+    }
+    if (text.includes('ฐาน') || text.includes('กิจกรรม') || text.includes('จำนวน')) {
+        return { icon: 'fas fa-layer-group', color: '#0D9488', barColor: 'rgba(13, 148, 136, 0.84)', chartType: 'bar', preserveOptionOrder: true };
+    }
+    const palette = [
+        { color: '#4F46E5', barColor: 'rgba(79, 70, 229, 0.82)' },
+        { color: '#0284C7', barColor: 'rgba(2, 132, 199, 0.82)' },
+        { color: '#10B981', barColor: 'rgba(16, 185, 129, 0.82)' },
+        { color: '#F59E0B', barColor: 'rgba(245, 158, 11, 0.82)' },
+        { color: '#8B5CF6', barColor: 'rgba(139, 92, 246, 0.82)' },
+        { color: '#EC4899', barColor: 'rgba(236, 72, 153, 0.82)' }
+    ];
+    const picked = palette[index % palette.length];
+    return { icon: 'fas fa-chart-pie', color: picked.color, barColor: picked.barColor, chartType: 'bar' };
+}
+
+function buildFallbackDemographicQuestions(data) {
+    const list = [];
+    const pushIfAny = (id, title, rows, key) => {
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        const total = rows.reduce((acc, r) => acc + parseInt(r.count || 0, 10), 0);
+        list.push({
+            id,
+            section_title: 'ข้อมูลทั่วไปของผู้ตอบแบบประเมิน',
+            section_type: 'demographic',
+            question_text: title,
+            question_type: 'radio',
+            total_answered: total,
+            options_count: rows.length,
+            items: rows.map(r => {
+                const c = parseInt(r.count || 0, 10);
+                return {
+                    label: r[key] || 'ไม่ระบุ',
+                    count: c,
+                    percent: total > 0 ? Math.round((c / total) * 1000) / 10 : 0,
+                    is_defined: true
+                };
+            })
+        });
+    };
+    pushIfAny('fallback_gender', 'เพศ', data.gender, 'gender');
+    pushIfAny('fallback_age', 'อายุ', data.age_range, 'age_range');
+    pushIfAny('fallback_role', 'บทบาท', data.role, 'role');
+    return list;
+}
+
+function truncateChartLabel(str, maxLen = 24) {
+    const s = String(str || '');
+    return s.length > maxLen ? s.slice(0, maxLen - 1) + '…' : s;
+}
+
 function renderDemographicCharts(data) {
-    // Gender pie chart
-    const genderCtx = document.getElementById('pieChart');
-    if (genderCtx && data.gender && data.gender.length > 0) {
-        if (genderCtx._chartInstance) genderCtx._chartInstance.destroy();
+    const grid = document.getElementById('demographicsGrid');
+    const wrap = document.getElementById('demographicsSectionWrap');
+    const headingEl = document.getElementById('demographicsSectionHeading');
+    if (!grid) return;
 
-        const chart = new Chart(genderCtx.getContext('2d'), {
-            type: 'pie',
-            data: {
-                labels: data.gender.map(g => g.gender || 'ไม่ระบุ'),
-                datasets: [{
-                    data: data.gender.map(g => g.count),
-                    backgroundColor: ['#4F46E5', '#EC4899', '#9CA3AF', '#F59E0B'],
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom' } }
-            }
-        });
-        genderCtx._chartInstance = chart;
+    // Destroy previous chart instances
+    demographicChartInstances.forEach(inst => {
+        try { inst.destroy(); } catch (_) {}
+    });
+    demographicChartInstances = [];
+
+    let demoList = Array.isArray(data.demographic_questions) && data.demographic_questions.length > 0
+        ? data.demographic_questions
+        : buildFallbackDemographicQuestions(data);
+
+    demographicQuestionsStore = demoList;
+
+    if (!demoList || demoList.length === 0) {
+        if (wrap) wrap.style.display = 'none';
+        grid.innerHTML = '';
+        return;
     }
 
-    // Age bar chart
-    const ageCtx = document.getElementById('ageChart');
-    if (ageCtx && data.age_range && data.age_range.length > 0) {
-        if (ageCtx._chartInstance) ageCtx._chartInstance.destroy();
-
-        const chart = new Chart(ageCtx.getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: data.age_range.map(a => a.age_range),
-                datasets: [{
-                    label: 'จำนวน (คน)',
-                    data: data.age_range.map(a => a.count),
-                    backgroundColor: 'rgba(16, 185, 129, 0.8)',
-                    borderRadius: 6
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                indexAxis: 'y',
-                plugins: { legend: { display: false } }
-            }
-        });
-        ageCtx._chartInstance = chart;
+    if (wrap) wrap.style.display = 'block';
+    if (headingEl) {
+        const firstSectionTitle = demoList[0].section_title || 'ข้อมูลทั่วไปของผู้ตอบแบบประเมิน';
+        headingEl.textContent = firstSectionTitle;
     }
 
-    // Role bar chart
-    const roleCtx = document.getElementById('roleChart');
-    if (roleCtx && data.role && data.role.length > 0) {
-        if (roleCtx._chartInstance) roleCtx._chartInstance.destroy();
+    grid.innerHTML = demoList.map((q, idx) => {
+        const meta = getDemographicMeta(q.question_text, idx);
+        const nonZeroItems = (q.items || []).filter(item => item.count > 0);
+        const topItem = [...nonZeroItems].sort((a, b) => b.count - a.count)[0] || null;
+        const chartHeight = meta.chartType === 'pie'
+            ? 240
+            : Math.min(300, Math.max(220, Math.min(nonZeroItems.length, 8) * 34 + 30));
 
-        const chart = new Chart(roleCtx.getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: data.role.map(r => r.role),
-                datasets: [{
-                    label: 'จำนวน (คน)',
-                    data: data.role.map(r => r.count),
-                    backgroundColor: 'rgba(245, 158, 11, 0.8)',
-                    borderRadius: 6
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                indexAxis: 'y',
-                plugins: { legend: { display: false } }
+        const footerLeft = nonZeroItems.length > 8
+            ? `แสดง 8 อันดับแรกจาก <strong>${nonZeroItems.length}</strong> กลุ่ม`
+            : `ผู้ตอบ <strong>${q.total_answered || 0}</strong> คน • <strong>${nonZeroItems.length}</strong> กลุ่ม`;
+        const footerRight = topItem
+            ? `มากสุด: <strong>${escapeHtmlText(truncateChartLabel(topItem.label, 18))} (${topItem.count})</strong>`
+            : 'ยังไม่มีข้อมูล';
+
+        return `
+            <div class="card demo-chart-card" onclick="openDemographicDetailModal(${idx})" role="button" tabindex="0"
+                 aria-label="ดูรายละเอียด${escapeHtmlText(q.question_text)}"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDemographicDetailModal(${idx});}">
+                <div class="demo-card-header">
+                    <h3 class="demo-card-title">
+                        <i class="${meta.icon}" style="color:${meta.color};"></i>
+                        <span>${escapeHtmlText(q.question_text)}</span>
+                    </h3>
+                    <button type="button" class="demo-detail-btn" onclick="event.stopPropagation(); openDemographicDetailModal(${idx});">
+                        <i class="fas fa-list-ul"></i> ดูรายละเอียด
+                    </button>
+                </div>
+                <div style="height: ${chartHeight}px; width: 100%; position: relative; flex: 1;">
+                    ${nonZeroItems.length > 0
+                        ? `<canvas id="demoChart_${idx}" onclick="event.stopPropagation()"></canvas>`
+                        : `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-light); font-size:0.9rem;">ยังไม่มีคำตอบในข้อนี้</div>`
+                    }
+                </div>
+                <div class="demo-card-footer">
+                    <span>${footerLeft}</span>
+                    <span>${footerRight}</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    // Initialize Chart.js for each demographic question
+    demoList.forEach((q, idx) => {
+        const canvas = document.getElementById(`demoChart_${idx}`);
+        if (!canvas) return;
+
+        const meta = getDemographicMeta(q.question_text, idx);
+        let chartItems = (q.items || []).filter(item => item.count > 0);
+        if (chartItems.length === 0) return;
+
+        // Sort descending by count for large/unordered lists (like กลุ่มเรียน / อาชีพหลัก),
+        // preserve natural scale order for ordered questions (อายุ / ระดับการศึกษา / จำนวนฐาน)
+        if (!meta.preserveOptionOrder && meta.chartType === 'bar') {
+            chartItems = [...chartItems].sort((a, b) => b.count - a.count);
+        }
+
+        // Cap visible bars on card to top 8 so labels stay clean; popup shows all items
+        const displayedItems = meta.chartType === 'bar' && chartItems.length > 8
+            ? chartItems.slice(0, 8)
+            : chartItems;
+
+        const fullLabels = displayedItems.map(item => item.label);
+        const shortLabels = displayedItems.map(item => truncateChartLabel(item.label, 22));
+        const counts = displayedItems.map(item => item.count);
+
+        const piePalette = ['#4F46E5', '#EC4899', '#10B981', '#F59E0B', '#0284C7', '#8B5CF6', '#94A3B8'];
+
+        const config = meta.chartType === 'pie'
+            ? {
+                type: 'pie',
+                data: {
+                    labels: fullLabels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: piePalette.slice(0, counts.length),
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (evt, elements) => {
+                        if (evt && evt.native) evt.native.stopPropagation();
+                        const clickedLabel = elements && elements.length > 0 ? fullLabels[elements[0].index] : null;
+                        openDemographicDetailModal(idx, clickedLabel);
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const item = displayedItems[ctx.dataIndex];
+                                    return ` ${item.label}: ${item.count} คน (${item.percent}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
             }
+            : {
+                type: 'bar',
+                data: {
+                    labels: shortLabels,
+                    datasets: [{
+                        label: 'จำนวน (คน)',
+                        data: counts,
+                        backgroundColor: meta.barColor,
+                        borderRadius: 6,
+                        maxBarThickness: 26
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    onClick: (evt, elements) => {
+                        if (evt && evt.native) evt.native.stopPropagation();
+                        const clickedLabel = elements && elements.length > 0 ? fullLabels[elements[0].index] : null;
+                        openDemographicDetailModal(idx, clickedLabel);
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: { precision: 0, stepSize: 1 }
+                        },
+                        y: {
+                            ticks: { font: { size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    const itemIdx = items[0].dataIndex;
+                                    return fullLabels[itemIdx] || '';
+                                },
+                                label: (ctx) => {
+                                    const item = displayedItems[ctx.dataIndex];
+                                    return ` จำนวน: ${item.count} คน (${item.percent}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+        const chart = new Chart(canvas.getContext('2d'), config);
+        demographicChartInstances.push(chart);
+    });
+}
+
+function openDemographicDetailModal(questionIndex, highlightLabel = null) {
+    const q = demographicQuestionsStore[questionIndex];
+    const dialog = document.getElementById('demographicDetailDialog');
+    const titleEl = document.getElementById('demoDialogTitle');
+    const subtitleEl = document.getElementById('demoDialogSubtitle');
+    const bodyEl = document.getElementById('demoDialogBody');
+    if (!q || !dialog || !bodyEl) return;
+
+    const meta = getDemographicMeta(q.question_text, questionIndex);
+    activeDemographicDetail = {
+        question: q,
+        meta: meta,
+        highlightLabel: highlightLabel
+    };
+
+    if (titleEl) {
+        titleEl.innerHTML = `<i class="${meta.icon}" style="color:${meta.color};"></i><span>${escapeHtmlText(q.question_text)}</span>`;
+    }
+    if (subtitleEl) {
+        const totalSurveyResp = currentStatsData ? (currentStatsData.total_responses || 0) : 0;
+        subtitleEl.textContent = `${q.section_title || 'ข้อมูลทั่วไป'} • ผู้ตอบข้อนี้ ${q.total_answered || 0} คน${totalSurveyResp ? ` (จากทั้งหมด ${totalSurveyResp} คน)` : ''}`;
+    }
+
+    const items = q.items || [];
+    const activeItems = items.filter(i => i.count > 0).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'th'));
+    const zeroItems = items.filter(i => i.count === 0);
+    const topItem = activeItems[0] || null;
+    const totalGroupsLabel = q.options_count > 0
+        ? `${activeItems.length} / ${Math.max(q.options_count, items.length)} กลุ่ม`
+        : `${activeItems.length} กลุ่ม`;
+
+    const showSearch = items.length >= 6;
+
+    bodyEl.innerHTML = `
+        <div class="demo-kpi-strip">
+            <div class="demo-kpi-tile">
+                <div class="demo-kpi-label">ผู้ตอบข้อนี้ทั้งหมด</div>
+                <div class="demo-kpi-val" style="color:var(--primary);">${(q.total_answered || 0).toLocaleString()} คน</div>
+            </div>
+            <div class="demo-kpi-tile">
+                <div class="demo-kpi-label">จำนวนกลุ่มที่มีผู้เข้าร่วม</div>
+                <div class="demo-kpi-val">${totalGroupsLabel}</div>
+            </div>
+            <div class="demo-kpi-tile">
+                <div class="demo-kpi-label">กลุ่มที่มีผู้เข้าร่วมมากที่สุด</div>
+                <div class="demo-kpi-val" style="font-size:0.88rem;">${topItem ? `${escapeHtmlText(topItem.label)} (${topItem.count} คน)` : '-'}</div>
+            </div>
+        </div>
+        ${showSearch ? `
+            <div class="demo-search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="search" id="demoDetailSearchInput" class="form-control" placeholder="พิมพ์ค้นหาชื่อกลุ่ม..." oninput="filterDemographicDetailRows(this.value)">
+            </div>
+        ` : ''}
+        <div id="demoDetailListContainer"></div>
+    `;
+
+    renderDemographicDetailRows(activeItems, zeroItems, meta, highlightLabel, '');
+
+    if (!dialog.open) {
+        dialog.showModal();
+    }
+
+    // Scroll highlighted row into view if user clicked a specific bar/slice
+    if (highlightLabel) {
+        const hi = bodyEl.querySelector('.demo-breakdown-row.is-highlighted');
+        if (hi) hi.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+function renderDemographicDetailRows(activeItems, zeroItems, meta, highlightLabel, keyword) {
+    const container = document.getElementById('demoDetailListContainer');
+    if (!container) return;
+
+    const kw = (keyword || '').trim().toLowerCase();
+    const filteredActive = kw ? activeItems.filter(i => i.label.toLowerCase().includes(kw)) : activeItems;
+    const filteredZero = kw ? zeroItems.filter(i => i.label.toLowerCase().includes(kw)) : zeroItems;
+
+    const maxCount = activeItems.length > 0 ? Math.max(...activeItems.map(i => i.count)) : 1;
+
+    if (filteredActive.length === 0 && filteredZero.length === 0) {
+        container.innerHTML = `<div style="text-align:center; padding:1.5rem; color:var(--text-light);">ไม่พบกลุ่มที่ตรงกับคำค้นหา</div>`;
+        return;
+    }
+
+    let html = `<div class="demo-breakdown-list">`;
+    filteredActive.forEach((item, idx) => {
+        const barWidth = maxCount > 0 ? Math.max(4, Math.round((item.count / maxCount) * 100)) : 0;
+        const isHighlighted = highlightLabel && item.label === highlightLabel;
+        const legacyTag = item.is_defined === false
+            ? ' <span style="font-size:0.72rem; color:#64748B; background:#F1F5F9; padding:1px 6px; border-radius:4px; font-weight:500;">ชื่อเดิม</span>'
+            : '';
+        html += `
+            <div class="demo-breakdown-row ${isHighlighted ? 'is-highlighted' : ''}">
+                <div class="demo-row-top">
+                    <div class="demo-row-name">
+                        <span class="demo-rank-badge">${idx + 1}</span>
+                        <span>${escapeHtmlText(item.label)}${legacyTag}</span>
+                    </div>
+                    <div class="demo-row-stats">
+                        <span class="demo-count-pill">${item.count.toLocaleString()} คน</span>
+                        <span class="demo-pct-text">${Number(item.percent || 0).toFixed(1)}%</span>
+                    </div>
+                </div>
+                <div class="demo-bar-track">
+                    <div class="demo-bar-fill" style="width:${barWidth}%; background:${meta.color};"></div>
+                </div>
+            </div>
+        `;
+    });
+
+    if (filteredZero.length > 0) {
+        html += `<div class="demo-zero-divider"><i class="far fa-circle"></i> กลุ่มที่ยังไม่มีผู้เข้าร่วม (${filteredZero.length} กลุ่ม)</div>`;
+        filteredZero.forEach((item) => {
+            html += `
+                <div class="demo-breakdown-row is-zero">
+                    <div class="demo-row-top" style="margin-bottom:0;">
+                        <div class="demo-row-name">
+                            <span class="demo-rank-badge">-</span>
+                            <span>${escapeHtmlText(item.label)}</span>
+                        </div>
+                        <div class="demo-row-stats">
+                            <span class="demo-count-pill">0 คน</span>
+                            <span class="demo-pct-text">0.0%</span>
+                        </div>
+                    </div>
+                </div>
+            `;
         });
-        roleCtx._chartInstance = chart;
+    }
+
+    html += `</div>`;
+    container.innerHTML = html;
+}
+
+function filterDemographicDetailRows(keyword) {
+    if (!activeDemographicDetail) return;
+    const items = activeDemographicDetail.question.items || [];
+    const activeItems = items.filter(i => i.count > 0).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'th'));
+    const zeroItems = items.filter(i => i.count === 0);
+    renderDemographicDetailRows(activeItems, zeroItems, activeDemographicDetail.meta, activeDemographicDetail.highlightLabel, keyword);
+}
+
+function closeDemographicDetailModal() {
+    const dialog = document.getElementById('demographicDetailDialog');
+    if (dialog && dialog.open) {
+        dialog.close();
+    }
+}
+
+function copyCurrentDemographicSummary() {
+    if (!activeDemographicDetail) return;
+    const q = activeDemographicDetail.question;
+    const items = q.items || [];
+    const activeItems = items.filter(i => i.count > 0).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'th'));
+    const zeroItems = items.filter(i => i.count === 0);
+
+    const lines = [
+        `สรุปข้อมูล: ${q.question_text} (ผู้ตอบทั้งหมด ${q.total_answered || 0} คน)`
+    ];
+    activeItems.forEach((item, idx) => {
+        lines.push(`${idx + 1}. ${item.label}: ${item.count} คน (${Number(item.percent || 0).toFixed(1)}%)`);
+    });
+    if (zeroItems.length > 0) {
+        lines.push(`--- ยังไม่มีผู้เข้าร่วม (${zeroItems.length} กลุ่ม) ---`);
+        zeroItems.forEach(item => {
+            lines.push(`- ${item.label}: 0 คน`);
+        });
+    }
+
+    const summaryText = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summaryText)
+            .then(() => showToast('คัดลอกสรุปจำนวนรายกลุ่มเรียบร้อยแล้ว', 'success'))
+            .catch(() => showToast('ไม่สามารถคัดลอกข้อความได้', 'error'));
+    } else {
+        prompt('คัดลอกข้อความสรุปด้านล่างนี้:', summaryText);
     }
 }
 
