@@ -400,9 +400,6 @@ function renderDemographicCharts(data) {
         const meta = getDemographicMeta(q.question_text, idx);
         const nonZeroItems = (q.items || []).filter(item => item.count > 0);
         const topItem = [...nonZeroItems].sort((a, b) => b.count - a.count)[0] || null;
-        const chartHeight = meta.chartType === 'pie'
-            ? 240
-            : Math.min(300, Math.max(220, Math.min(nonZeroItems.length, 8) * 34 + 30));
 
         const footerLeft = nonZeroItems.length > 8
             ? `แสดง 8 อันดับแรกจาก <strong>${nonZeroItems.length}</strong> กลุ่ม`
@@ -416,7 +413,7 @@ function renderDemographicCharts(data) {
                  aria-label="ดูรายละเอียด${escapeHtmlText(q.question_text)}"
                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDemographicDetailModal(${idx});}">
                 <div class="demo-card-header">
-                    <h3 class="demo-card-title">
+                    <h3 class="demo-card-title" title="${escapeHtmlText(q.question_text)}">
                         <i class="${meta.icon}" style="color:${meta.color};"></i>
                         <span>${escapeHtmlText(q.question_text)}</span>
                     </h3>
@@ -424,7 +421,7 @@ function renderDemographicCharts(data) {
                         <i class="fas fa-list-ul"></i> ดูรายละเอียด
                     </button>
                 </div>
-                <div style="height: ${chartHeight}px; width: 100%; position: relative; flex: 1;">
+                <div class="demo-chart-box">
                     ${nonZeroItems.length > 0
                         ? `<canvas id="demoChart_${idx}" onclick="event.stopPropagation()"></canvas>`
                         : `<div style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-light); font-size:0.9rem;">ยังไม่มีคำตอบในข้อนี้</div>`
@@ -506,7 +503,7 @@ function renderDemographicCharts(data) {
                         data: counts,
                         backgroundColor: meta.barColor,
                         borderRadius: 6,
-                        maxBarThickness: 26
+                        maxBarThickness: 22
                     }]
                 },
                 options: {
@@ -524,7 +521,7 @@ function renderDemographicCharts(data) {
                             ticks: { precision: 0, stepSize: 1 }
                         },
                         y: {
-                            ticks: { font: { size: 11 } }
+                            ticks: { autoSkip: false, font: { size: 11 } }
                         }
                     },
                     plugins: {

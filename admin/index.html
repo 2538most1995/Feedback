@@ -4,9 +4,564 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>หน้าหลัก - ระบบประเมินความพึงพอใจ</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css?v=2.2">
+    <link rel="stylesheet" href="css/admin.css?v=2.3">
+    <style>
+        /* Dashboard Scoped Layout & Polish */
+        .dash-header-date {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #F8FAFC;
+            border: 1px solid var(--border);
+            font-size: 0.82rem;
+            color: var(--text-light);
+            white-space: nowrap;
+        }
+        .dash-hero {
+            background: linear-gradient(135deg, #3730A3 0%, #4F46E5 55%, #6366F1 100%);
+            border-radius: 16px;
+            padding: 24px 28px;
+            color: #FFFFFF;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .dash-hero::before,
+        .dash-hero::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+        .dash-hero::before {
+            width: 240px;
+            height: 240px;
+            right: -60px;
+            top: -80px;
+        }
+        .dash-hero::after {
+            width: 140px;
+            height: 140px;
+            right: 120px;
+            bottom: -70px;
+        }
+        .dash-hero-copy {
+            position: relative;
+            z-index: 1;
+            min-width: 0;
+        }
+        .dash-hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            margin-bottom: 8px;
+            letter-spacing: 0.01em;
+        }
+        .dash-hero-title {
+            font-size: clamp(1.3rem, 2.8vw, 1.75rem);
+            font-weight: 700;
+            margin: 0 0 4px 0;
+            line-height: 1.25;
+        }
+        .dash-hero-subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin: 0;
+        }
+        .dash-hero-actions {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .dash-hero-btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            background: #FFFFFF;
+            color: #3730A3;
+            font-weight: 600;
+            font-size: 0.88rem;
+            text-decoration: none;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+        .dash-hero-btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+        }
+        .dash-hero-btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #FFFFFF;
+            font-weight: 500;
+            font-size: 0.88rem;
+            text-decoration: none;
+            transition: background 0.16s ease;
+        }
+        .dash-hero-btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.24);
+        }
+
+        /* 4 Uniform KPI Cards */
+        .dash-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-auto-rows: 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .dash-kpi-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            text-decoration: none;
+            color: inherit;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+            min-width: 0;
+        }
+        .dash-kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--kpi-accent, var(--primary));
+        }
+        .dash-kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+            border-color: #CBD5E1;
+        }
+        .dash-kpi-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+        .dash-kpi-body {
+            min-width: 0;
+            flex: 1;
+        }
+        .dash-kpi-label {
+            font-size: 0.82rem;
+            color: var(--text-light);
+            font-weight: 500;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dash-kpi-metric {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .dash-kpi-number {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+        }
+        .dash-kpi-unit {
+            font-size: 0.82rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        /* Quick Actions 4-up Strip */
+        .dash-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-auto-rows: 1fr;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .dash-action-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text);
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+            min-width: 0;
+        }
+        .dash-action-card:hover {
+            transform: translateY(-2px);
+            border-color: #A5B4FC;
+            background: #FAFBFF;
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.08);
+        }
+        .dash-action-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .dash-action-text {
+            min-width: 0;
+            flex: 1;
+        }
+        .dash-action-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dash-action-desc {
+            font-size: 0.76rem;
+            color: var(--text-light);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Balanced Main 2-Column Row (Equal Height) */
+        .dash-main-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+            gap: 20px;
+            align-items: stretch;
+            margin-bottom: 20px;
+        }
+        .dash-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px 22px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            height: 100%;
+            box-sizing: border-box;
+        }
+        .dash-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #F1F5F9;
+        }
+        .dash-card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .dash-card-link {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--primary);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .dash-card-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Surveys Table inside Dashboard */
+        .dash-survey-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 480px;
+        }
+        .dash-survey-table th {
+            padding: 10px 12px;
+            font-size: 0.78rem;
+            text-transform: none;
+            color: var(--text-light);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            background: #F8FAFC;
+        }
+        .dash-survey-table th:first-child { border-radius: 8px 0 0 8px; }
+        .dash-survey-table th:last-child { border-radius: 0 8px 8px 0; }
+        .dash-survey-table td {
+            padding: 12px;
+            border-bottom: 1px solid #F1F5F9;
+            font-size: 0.86rem;
+            vertical-align: middle;
+        }
+        .dash-survey-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .dash-survey-name {
+            font-weight: 600;
+            color: var(--text);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            line-clamp: 2;
+            overflow: hidden;
+            line-height: 1.4;
+        }
+        .dash-survey-cat {
+            font-size: 0.74rem;
+            color: var(--text-light);
+            margin-top: 2px;
+        }
+        .dash-count-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 34px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #F1F5F9;
+            color: #334155;
+            font-weight: 600;
+            font-size: 0.8rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Overview Donut & Rating Breakdown */
+        .dash-donut-wrap {
+            position: relative;
+            height: 185px;
+            width: 100%;
+            margin: 4px auto 18px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .dash-donut-wrap canvas {
+            display: block;
+            max-width: 185px;
+            max-height: 185px;
+        }
+        .dash-donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .dash-donut-score {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+        .dash-donut-sub {
+            font-size: 0.76rem;
+            color: var(--text-light);
+            margin-top: 2px;
+        }
+        .dash-rating-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: auto;
+        }
+        .dash-rating-row {
+            display: grid;
+            grid-template-columns: 48px minmax(0, 1fr) 44px;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.82rem;
+        }
+        .dash-rating-label {
+            font-weight: 600;
+            color: #475569;
+            white-space: nowrap;
+        }
+        .dash-rating-track {
+            height: 8px;
+            background: #F1F5F9;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .dash-rating-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.45s ease;
+        }
+        .dash-rating-pct {
+            text-align: right;
+            font-weight: 600;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Full-Width Recent Responses 2-Column Grid */
+        .dash-recent-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .dash-recent-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid #E2E8F0;
+            background: #F8FAFC;
+            text-decoration: none;
+            color: inherit;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+            min-width: 0;
+        }
+        .dash-recent-item:hover {
+            background: #FFFFFF;
+            border-color: #A5B4FC;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.06);
+        }
+        .dash-recent-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #EEF2FF;
+            color: var(--primary-dark);
+            font-weight: 700;
+            font-size: 0.82rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .dash-recent-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .dash-recent-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+        .dash-recent-who {
+            font-weight: 600;
+            font-size: 0.86rem;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dash-recent-time {
+            font-size: 0.74rem;
+            color: var(--text-light);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .dash-recent-survey {
+            font-size: 0.78rem;
+            color: var(--text-light);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dash-recent-score {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #FEF3C7;
+            color: #B45309;
+            font-weight: 700;
+            font-size: 0.8rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .dash-recent-score.is-empty {
+            background: #E2E8F0;
+            color: #64748B;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1200px) {
+            .dash-kpi-grid,
+            .dash-actions-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .dash-main-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+        @media (max-width: 900px) {
+            .dash-recent-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+        @media (max-width: 640px) {
+            .dash-hero {
+                padding: 20px 18px;
+            }
+            .dash-kpi-grid,
+            .dash-actions-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .dash-header-date {
+                display: none;
+            }
+        }
+    </style>
 </head>
 <body>
     <div class="admin-layout">
@@ -16,7 +571,7 @@
                 <i class="fas fa-clipboard-check"></i>
                 <span>FeedbackAdmin</span>
             </div>
-            
+
             <nav class="sidebar-nav">
                 <a href="index.html" class="nav-item active">
                     <i class="fas fa-home"></i> หน้าหลัก
@@ -40,14 +595,14 @@
                     <i class="fas fa-external-link-alt"></i> ดูหน้าเว็บประเมิน
                 </a>
             </nav>
-            
+
             <div class="sidebar-footer">
                 <div class="user-avatar">AD</div>
                 <div class="user-info">
                     <div class="user-name">แอดมิน ระบบ</div>
                     <div class="user-role">ผู้ดูแลระบบ</div>
                 </div>
-                <button class="logout-btn" onclick="logout()" title="ออกจากระบบ">
+                <button type="button" class="logout-btn" onclick="logout()" title="ออกจากระบบ" aria-label="ออกจากระบบ">
                     <i class="fas fa-sign-out-alt"></i>
                 </button>
             </div>
@@ -58,181 +613,236 @@
             <!-- Header -->
             <header class="top-header">
                 <div class="header-left">
-                    <button class="mobile-toggle" id="mobileToggle">
+                    <button type="button" class="mobile-toggle" id="mobileToggle" aria-label="เปิดเมนู">
                         <i class="fas fa-bars"></i>
                     </button>
                     <h1 class="page-title">ภาพรวมระบบ</h1>
                 </div>
                 <div class="header-right">
-                    <div class="date-display" id="currentDate">--</div>
-                    <div class="notification-bell">
-                        <i class="far fa-bell"></i>
-                        <div class="notification-badge">3</div>
+                    <div class="dash-header-date">
+                        <i class="far fa-calendar-alt" style="color:var(--primary);"></i>
+                        <span id="currentDate">--</span>
                     </div>
+                    <a href="survey-edit.html" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.85rem;">
+                        <i class="fas fa-plus"></i> <span>สร้างแบบประเมิน</span>
+                    </a>
                 </div>
             </header>
 
             <!-- Content -->
             <div class="content-area animate-fade">
                 <!-- Welcome Banner -->
-                <div class="welcome-banner">
-                    <div class="welcome-content">
-                        <div class="welcome-text">ยินดีต้อนรับเข้าสู่</div>
-                        <h2 class="welcome-title">ระบบประเมินพึงพอใจ</h2>
-                        <div class="welcome-subtitle">เก็บรวบรวมความคิดเห็น เพื่อนำไปพัฒนาการให้บริการที่ดียิ่งขึ้น</div>
-                        <div class="welcome-stars">
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
+                <section class="dash-hero" aria-label="ยินดีต้อนรับ">
+                    <div class="dash-hero-copy">
+                        <div class="dash-hero-badge">
+                            <i class="fas fa-sparkles"></i> แดชบอร์ดผู้ดูแลระบบ
+                        </div>
+                        <h2 class="dash-hero-title">ระบบประเมินความพึงพอใจ</h2>
+                        <p class="dash-hero-subtitle">ติดตามผลการประเมิน สถิติผู้เข้าร่วม และจัดการแบบสอบถามได้ครบจบในที่เดียว</p>
+                    </div>
+                    <div class="dash-hero-actions">
+                        <a href="stats.html" class="dash-hero-btn-primary">
+                            <i class="fas fa-chart-pie"></i> ดูรายงานสถิติ
+                        </a>
+                        <a href="../index.html" target="_blank" class="dash-hero-btn-ghost">
+                            <i class="fas fa-external-link-alt"></i> หน้าเว็บประเมิน
+                        </a>
+                    </div>
+                </section>
+
+                <!-- 4 Equal-Height KPI Cards -->
+                <section class="dash-kpi-grid" aria-label="สถิติภาพรวม">
+                    <a href="surveys.html" class="dash-kpi-card" style="--kpi-accent: #4F46E5;">
+                        <div class="dash-kpi-icon" style="background:#EEF2FF; color:#4F46E5;">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <div class="dash-kpi-body">
+                            <div class="dash-kpi-label">แบบประเมินทั้งหมด</div>
+                            <div class="dash-kpi-metric">
+                                <span class="dash-kpi-number" id="statTotalSurveys">-</span>
+                                <span class="dash-kpi-unit">รายการ</span>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="responses.html" class="dash-kpi-card" style="--kpi-accent: #10B981;">
+                        <div class="dash-kpi-icon" style="background:#ECFDF5; color:#059669;">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="dash-kpi-body">
+                            <div class="dash-kpi-label">ผู้ตอบแบบประเมิน</div>
+                            <div class="dash-kpi-metric">
+                                <span class="dash-kpi-number" id="statTotalResponses">-</span>
+                                <span class="dash-kpi-unit">คน</span>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="stats.html" class="dash-kpi-card" style="--kpi-accent: #F59E0B;">
+                        <div class="dash-kpi-icon" style="background:#FFFBEB; color:#D97706;">
                             <i class="fas fa-star"></i>
                         </div>
-                    </div>
+                        <div class="dash-kpi-body">
+                            <div class="dash-kpi-label">คะแนนเฉลี่ยรวม</div>
+                            <div class="dash-kpi-metric">
+                                <span class="dash-kpi-number" id="statAvgScore">-</span>
+                                <span class="dash-kpi-unit">/ 5.00</span>
+                            </div>
+                        </div>
+                    </a>
+
+                    <a href="surveys.html" class="dash-kpi-card" style="--kpi-accent: #8B5CF6;">
+                        <div class="dash-kpi-icon" style="background:#F5F3FF; color:#7C3AED;">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <div class="dash-kpi-body">
+                            <div class="dash-kpi-label">แบบประเมินที่เผยแพร่</div>
+                            <div class="dash-kpi-metric">
+                                <span class="dash-kpi-number" id="statActiveSurveys">-</span>
+                                <span class="dash-kpi-unit">รายการ</span>
+                            </div>
+                        </div>
+                    </a>
+                </section>
+
+                <!-- Quick Actions 4-up Strip -->
+                <section class="dash-actions-grid" aria-label="การดำเนินการด่วน">
+                    <a href="survey-edit.html" class="dash-action-card">
+                        <div class="dash-action-icon" style="background:#EEF2FF; color:#4F46E5;">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                        <div class="dash-action-text">
+                            <div class="dash-action-title">สร้างแบบประเมินใหม่</div>
+                            <div class="dash-action-desc">ออกแบบคำถามและเผยแพร่</div>
+                        </div>
+                    </a>
+
+                    <a href="surveys.html" class="dash-action-card">
+                        <div class="dash-action-icon" style="background:#ECFDF5; color:#059669;">
+                            <i class="fas fa-tasks"></i>
+                        </div>
+                        <div class="dash-action-text">
+                            <div class="dash-action-title">จัดการแบบประเมิน</div>
+                            <div class="dash-action-desc">แก้ไข เปิด-ปิด และ QR Code</div>
+                        </div>
+                    </a>
+
+                    <a href="stats.html" class="dash-action-card">
+                        <div class="dash-action-icon" style="background:#F5F3FF; color:#7C3AED;">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <div class="dash-action-text">
+                            <div class="dash-action-title">ดูรายงานผลและสถิติ</div>
+                            <div class="dash-action-desc">วิเคราะห์กราฟและส่งออก Excel/SPSS</div>
+                        </div>
+                    </a>
+
+                    <a href="responses.html" class="dash-action-card">
+                        <div class="dash-action-icon" style="background:#FFFBEB; color:#D97706;">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="dash-action-text">
+                            <div class="dash-action-title">ข้อมูลผู้ตอบแบบประเมิน</div>
+                            <div class="dash-action-desc">ตรวจสอบและแก้ไขคำตอบรายคน</div>
+                        </div>
+                    </a>
+                </section>
+
+                <!-- Balanced 2-Column Main Row (Equal Height) -->
+                <div class="dash-main-grid">
+                    <!-- Left: Recent Surveys -->
+                    <section class="dash-card" aria-label="แบบประเมินล่าสุด">
+                        <div class="dash-card-header">
+                            <h3 class="dash-card-title">
+                                <i class="fas fa-clipboard-list" style="color:var(--primary);"></i> แบบประเมินล่าสุด
+                            </h3>
+                            <a href="surveys.html" class="dash-card-link">
+                                ดูทั้งหมด <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                        <div class="table-responsive" style="flex: 1;">
+                            <table class="dash-survey-table">
+                                <thead>
+                                    <tr>
+                                        <th>ชื่อแบบประเมิน</th>
+                                        <th style="text-align:center; width:74px;">ผู้ตอบ</th>
+                                        <th style="text-align:center; width:82px;">คะแนน</th>
+                                        <th style="text-align:center; width:88px;">สถานะ</th>
+                                        <th style="text-align:center; width:92px;">จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentSurveysTable">
+                                    <tr>
+                                        <td colspan="5" style="text-align:center; color:#94A3B8; padding:2rem;">
+                                            <i class="fas fa-spinner fa-spin"></i> กำลังโหลดข้อมูล...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Right: Rating Overview -->
+                    <section class="dash-card" aria-label="ภาพรวมผลประเมิน">
+                        <div class="dash-card-header">
+                            <h3 class="dash-card-title">
+                                <i class="fas fa-chart-pie" style="color:var(--primary);"></i> ภาพรวมผลประเมิน
+                            </h3>
+                            <span id="overviewTotalRatings" style="font-size:0.78rem; color:var(--text-light); font-weight:500;">-</span>
+                        </div>
+                        <div class="dash-donut-wrap">
+                            <canvas id="overviewChart"></canvas>
+                            <div class="dash-donut-center">
+                                <div class="dash-donut-score" id="overviewCenterScore">-</div>
+                                <div class="dash-donut-sub">จาก 5.00</div>
+                            </div>
+                        </div>
+                        <div class="dash-rating-bars" id="overviewRatingBars">
+                            <div class="dash-rating-row">
+                                <span class="dash-rating-label">5 ดาว</span>
+                                <div class="dash-rating-track"><div class="dash-rating-fill" style="width: 0%; background: #10B981;"></div></div>
+                                <span class="dash-rating-pct">0%</span>
+                            </div>
+                            <div class="dash-rating-row">
+                                <span class="dash-rating-label">4 ดาว</span>
+                                <div class="dash-rating-track"><div class="dash-rating-fill" style="width: 0%; background: #34D399;"></div></div>
+                                <span class="dash-rating-pct">0%</span>
+                            </div>
+                            <div class="dash-rating-row">
+                                <span class="dash-rating-label">3 ดาว</span>
+                                <div class="dash-rating-track"><div class="dash-rating-fill" style="width: 0%; background: #FBBF24;"></div></div>
+                                <span class="dash-rating-pct">0%</span>
+                            </div>
+                            <div class="dash-rating-row">
+                                <span class="dash-rating-label">2 ดาว</span>
+                                <div class="dash-rating-track"><div class="dash-rating-fill" style="width: 0%; background: #FB923C;"></div></div>
+                                <span class="dash-rating-pct">0%</span>
+                            </div>
+                            <div class="dash-rating-row">
+                                <span class="dash-rating-label">1 ดาว</span>
+                                <div class="dash-rating-track"><div class="dash-rating-fill" style="width: 0%; background: #EF4444;"></div></div>
+                                <span class="dash-rating-pct">0%</span>
+                            </div>
+                        </div>
+                    </section>
                 </div>
 
-                <!-- Stats Grid -->
-                <div class="stats-grid">
-                    <div class="stat-card bg-light-blue">
-                        <div class="stat-icon primary"><i class="fas fa-clipboard"></i></div>
-                        <div class="stat-info">
-                            <div class="stat-label">แบบประเมินทั้งหมด</div>
-                            <div class="stat-value" id="statTotalSurveys">12</div>
-                            <div class="stat-unit">รายการ</div>
+                <!-- Full-Width Recent Responses (2-Column Balanced Grid) -->
+                <section class="dash-card" aria-label="การประเมินล่าสุด">
+                    <div class="dash-card-header">
+                        <h3 class="dash-card-title">
+                            <i class="fas fa-clock" style="color:var(--primary);"></i> การประเมินล่าสุด
+                        </h3>
+                        <a href="responses.html" class="dash-card-link">
+                            ดูผู้ตอบทั้งหมด <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="dash-recent-grid" id="recentResponsesList">
+                        <div style="grid-column: 1 / -1; text-align:center; color:#94A3B8; padding:1.5rem;">
+                            <i class="fas fa-spinner fa-spin"></i> กำลังโหลดข้อมูล...
                         </div>
                     </div>
-                    <div class="stat-card bg-light-green">
-                        <div class="stat-icon success"><i class="fas fa-users"></i></div>
-                        <div class="stat-info">
-                            <div class="stat-label">ผู้ตอบแบบประเมิน</div>
-                            <div class="stat-value" id="statTotalResponses">1,245</div>
-                            <div class="stat-unit">คน</div>
-                        </div>
-                    </div>
-                    <div class="stat-card bg-light-yellow">
-                        <div class="stat-icon accent"><i class="fas fa-star"></i></div>
-                        <div class="stat-info">
-                            <div class="stat-label">คะแนนเฉลี่ยรวม</div>
-                            <div class="stat-value" id="statAvgScore">4.56<span class="stat-unit">/5.00</span></div>
-                        </div>
-                    </div>
-                    <div class="stat-card bg-light-purple">
-                        <div class="stat-icon purple"><i class="fas fa-chart-line"></i></div>
-                        <div class="stat-info">
-                            <div class="stat-label">แบบประเมินที่เผยแพร่</div>
-                            <div class="stat-value" id="statActiveSurveys">5</div>
-                            <div class="stat-unit">รายการ</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Main Grid -->
-                <div class="dashboard-grid">
-                    <!-- Left Col -->
-                    <div class="left-col">
-                        <!-- Quick Actions -->
-                        <div class="card">
-                            <div class="card-header">
-                                <h3 class="card-title">การดำเนินการด่วน</h3>
-                            </div>
-                            <div class="quick-actions">
-                                <button class="action-btn" onclick="location.href='survey-edit.html'">
-                                    <div class="action-icon"><i class="fas fa-plus"></i></div>
-                                    <span class="action-label">สร้างแบบประเมิน</span>
-                                </button>
-                                <button class="action-btn" onclick="location.href='surveys.html'">
-                                    <div class="action-icon"><i class="fas fa-tasks"></i></div>
-                                    <span class="action-label">จัดการแบบประเมิน</span>
-                                </button>
-                                <button class="action-btn" onclick="location.href='stats.html'">
-                                    <div class="action-icon"><i class="fas fa-chart-pie"></i></div>
-                                    <span class="action-label">ดูรายงานผล</span>
-                                </button>
-                                <button class="action-btn" onclick="location.href='stats.html'">
-                                    <div class="action-icon"><i class="fas fa-file-export"></i></div>
-                                    <span class="action-label">ส่งออกข้อมูล</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Recent Surveys -->
-                        <div class="card">
-                            <div class="card-header">
-                                <h3 class="card-title">แบบประเมินล่าสุด</h3>
-                            </div>
-                            <div class="table-responsive">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>ชื่อแบบประเมิน</th>
-                                            <th>ผู้ตอบ</th>
-                                            <th>สถานะ</th>
-                                            <th>จัดการ</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="recentSurveysTable">
-                                        <!-- Populated via JS -->
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div style="text-align: center; margin-top: 16px;">
-                                <a href="surveys.html" style="color: var(--primary); text-decoration: none; font-size: 0.875rem;">ดูทั้งหมด <i class="fas fa-arrow-right"></i></a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Right Col -->
-                    <div class="right-col">
-                        <!-- Overview Chart -->
-                        <div class="card">
-                            <div class="card-header">
-                                <h3 class="card-title">ภาพรวมผลประเมิน</h3>
-                            </div>
-                            <div class="chart-container">
-                                <canvas id="overviewChart"></canvas>
-                                <div class="chart-center-text">
-                                    <div class="chart-center-value">4.56</div>
-                                    <div class="chart-center-label">จาก 5.00</div>
-                                </div>
-                            </div>
-                            <div class="rating-bars">
-                                <div class="rating-bar-item">
-                                    <div class="rating-label">5 ดาว</div>
-                                    <div class="rating-track"><div class="rating-fill" style="width: 65%;"></div></div>
-                                    <div class="rating-percent">65%</div>
-                                </div>
-                                <div class="rating-bar-item">
-                                    <div class="rating-label">4 ดาว</div>
-                                    <div class="rating-track"><div class="rating-fill" style="width: 25%;"></div></div>
-                                    <div class="rating-percent">25%</div>
-                                </div>
-                                <div class="rating-bar-item">
-                                    <div class="rating-label">3 ดาว</div>
-                                    <div class="rating-track"><div class="rating-fill" style="width: 7%;"></div></div>
-                                    <div class="rating-percent">7%</div>
-                                </div>
-                                <div class="rating-bar-item">
-                                    <div class="rating-label">2 ดาว</div>
-                                    <div class="rating-track"><div class="rating-fill" style="width: 2%;"></div></div>
-                                    <div class="rating-percent">2%</div>
-                                </div>
-                                <div class="rating-bar-item">
-                                    <div class="rating-label">1 ดาว</div>
-                                    <div class="rating-track"><div class="rating-fill" style="width: 1%;"></div></div>
-                                    <div class="rating-percent">1%</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Recent Responses -->
-                        <div class="card">
-                            <div class="card-header">
-                                <h3 class="card-title">การประเมินล่าสุด</h3>
-                            </div>
-                            <div class="recent-list" id="recentResponsesList">
-                                <!-- Populated via JS -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                </section>
             </div>
         </main>
     </div>
@@ -243,6 +853,18 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="js/admin.js?v=2.4"></script>
     <script>
+        let overviewDonutChart = null;
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             checkAuth();
             initDashboard();
@@ -250,96 +872,140 @@
 
         async function initDashboard() {
             try {
-                // Load overview stats
-                const statsRes = await api('../api/stats.php?type=overview');
+                const [statsRes, surveysRes, responsesRes] = await Promise.all([
+                    api('../api/stats.php?type=overview'),
+                    api('../api/stats.php?type=recent_surveys'),
+                    api('../api/stats.php?type=recent')
+                ]);
+
+                // 1. Overview KPIs + Donut Chart
                 if (statsRes && statsRes.success && statsRes.data) {
                     const d = statsRes.data;
-                    document.getElementById('statTotalSurveys').textContent = d.total_surveys || 0;
+                    document.getElementById('statTotalSurveys').textContent = (d.total_surveys || 0).toLocaleString();
                     document.getElementById('statTotalResponses').textContent = (d.total_responses || 0).toLocaleString();
                     const avg = parseFloat(d.avg_rating || 0).toFixed(2);
-                    document.getElementById('statAvgScore').innerHTML = `${avg}<span class="stat-unit">/5.00</span>`;
-                    document.getElementById('statActiveSurveys').textContent = d.published_count || 0;
+                    document.getElementById('statAvgScore').textContent = avg;
+                    document.getElementById('statActiveSurveys').textContent = (d.published_count || 0).toLocaleString();
 
-                    // Donut chart
                     const dist = d.rating_distribution || {};
                     const chartData = [dist['5'] || 0, dist['4'] || 0, dist['3'] || 0, dist['2'] || 0, dist['1'] || 0];
-                    const total = chartData.reduce((a, b) => a + b, 0) || 1;
+                    const totalVotes = chartData.reduce((a, b) => a + b, 0);
+                    const totalEl = document.getElementById('overviewTotalRatings');
+                    if (totalEl) totalEl.textContent = `${totalVotes.toLocaleString()} คะแนน`;
 
-                    const ctx = document.getElementById('overviewChart').getContext('2d');
-                    new Chart(ctx, {
-                        type: 'doughnut',
-                        data: {
-                            labels: ['5 ดาว', '4 ดาว', '3 ดาว', '2 ดาว', '1 ดาว'],
-                            datasets: [{
-                                data: chartData,
-                                backgroundColor: ['#10B981', '#34D399', '#FCD34D', '#F87171', '#EF4444'],
-                                borderWidth: 0,
-                                cutout: '75%'
-                            }]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: { legend: { display: false } }
-                        }
-                    });
+                    const canvas = document.getElementById('overviewChart');
+                    if (canvas) {
+                        if (overviewDonutChart) overviewDonutChart.destroy();
+                        overviewDonutChart = new Chart(canvas.getContext('2d'), {
+                            type: 'doughnut',
+                            data: {
+                                labels: ['5 ดาว', '4 ดาว', '3 ดาว', '2 ดาว', '1 ดาว'],
+                                datasets: [{
+                                    data: totalVotes > 0 ? chartData : [1],
+                                    backgroundColor: totalVotes > 0
+                                        ? ['#10B981', '#34D399', '#FBBF24', '#FB923C', '#EF4444']
+                                        : ['#E2E8F0'],
+                                    borderWidth: 0,
+                                    cutout: '74%'
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: true,
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        enabled: totalVotes > 0,
+                                        callbacks: {
+                                            label: (ctx) => {
+                                                const v = chartData[ctx.dataIndex] || 0;
+                                                const p = totalVotes > 0 ? Math.round((v / totalVotes) * 100) : 0;
+                                                return ` ${ctx.label}: ${v.toLocaleString()} (${p}%)`;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
 
-                    // Update chart center
-                    const centerValue = document.querySelector('.chart-center-value');
+                    const centerValue = document.getElementById('overviewCenterScore');
                     if (centerValue) centerValue.textContent = avg;
 
-                    // Update rating bars
-                    const barItems = document.querySelectorAll('.rating-bar-item');
+                    const barRows = document.querySelectorAll('#overviewRatingBars .dash-rating-row');
                     chartData.forEach((val, i) => {
-                        if (barItems[i]) {
-                            const pct = total > 0 ? Math.round((val / total) * 100) : 0;
-                            const fill = barItems[i].querySelector('.rating-fill');
-                            const percent = barItems[i].querySelector('.rating-percent');
-                            if (fill) fill.style.width = pct + '%';
-                            if (percent) percent.textContent = pct + '%';
-                        }
+                        if (!barRows[i]) return;
+                        const pct = totalVotes > 0 ? Math.round((val / totalVotes) * 100) : 0;
+                        const fill = barRows[i].querySelector('.dash-rating-fill');
+                        const pctEl = barRows[i].querySelector('.dash-rating-pct');
+                        if (fill) fill.style.width = pct + '%';
+                        if (pctEl) pctEl.textContent = pct + '%';
                     });
                 }
 
-                // Load recent surveys
-                const surveysRes = await api('../api/stats.php?type=recent_surveys');
+                // 2. Recent Surveys Table
                 const surveysTable = document.getElementById('recentSurveysTable');
                 if (surveysRes && surveysRes.success && surveysRes.data && surveysTable) {
                     if (surveysRes.data.length === 0) {
-                        surveysTable.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#94A3B8;padding:2rem;">ยังไม่มีแบบประเมิน</td></tr>';
+                        surveysTable.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94A3B8;padding:2rem;">ยังไม่มีแบบประเมิน</td></tr>';
                     } else {
-                        surveysTable.innerHTML = surveysRes.data.map(s => `
+                        surveysTable.innerHTML = surveysRes.data.map(s => {
+                            const hasRating = s.avg_rating !== null && s.avg_rating !== undefined && s.avg_rating !== '';
+                            const avgBadge = hasRating
+                                ? `<span style="color:#D97706; font-weight:700; font-variant-numeric:tabular-nums;"><i class="fas fa-star" style="font-size:0.75rem;"></i> ${Number(s.avg_rating).toFixed(2)}</span>`
+                                : `<span style="color:#94A3B8;">-</span>`;
+                            return `
                             <tr>
-                                <td style="font-weight: 500;">${s.title}</td>
-                                <td>${s.response_count || 0}</td>
-                                <td>${statusBadge(s.status)}</td>
                                 <td>
-                                    <button class="btn-icon" title="ดูผล" onclick="location.href='stats.html?id=${s.id}'"><i class="fas fa-chart-pie"></i></button>
+                                    <div class="dash-survey-name" title="${escapeHtml(s.title)}">${escapeHtml(s.title)}</div>
+                                    ${s.category ? `<div class="dash-survey-cat">${escapeHtml(s.category)}</div>` : ''}
                                 </td>
-                            </tr>
-                        `).join('');
+                                <td style="text-align:center;">
+                                    <span class="dash-count-pill">${(s.response_count || 0).toLocaleString()}</span>
+                                </td>
+                                <td style="text-align:center;">${avgBadge}</td>
+                                <td style="text-align:center;">${statusBadge(s.status)}</td>
+                                <td style="text-align:center;">
+                                    <div style="display:inline-flex; gap:4px;">
+                                        <button type="button" class="btn-icon" title="ดูรายงานผล" aria-label="ดูรายงานผล" onclick="location.href='stats.html?id=${s.id}'">
+                                            <i class="fas fa-chart-pie" style="color:var(--primary);"></i>
+                                        </button>
+                                        <button type="button" class="btn-icon" title="แก้ไขแบบประเมิน" aria-label="แก้ไขแบบประเมิน" onclick="location.href='survey-edit.html?id=${s.id}'">
+                                            <i class="fas fa-pen-to-square" style="color:#D97706;"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>`;
+                        }).join('');
                     }
                 }
 
-                // Load recent responses
-                const responsesRes = await api('../api/stats.php?type=recent');
+                // 3. Recent Responses (2-column balanced grid)
                 const responsesList = document.getElementById('recentResponsesList');
                 if (responsesRes && responsesRes.success && responsesRes.data && responsesList) {
                     if (responsesRes.data.length === 0) {
-                        responsesList.innerHTML = '<div style="text-align:center;color:#94A3B8;padding:2rem;">ยังไม่มีการตอบแบบประเมิน</div>';
+                        responsesList.innerHTML = '<div style="grid-column:1 / -1; text-align:center; color:#94A3B8; padding:2rem;">ยังไม่มีการตอบแบบประเมิน</div>';
                     } else {
                         responsesList.innerHTML = responsesRes.data.map(r => {
-                            const avgR = parseFloat(r.avg_rating || 0);
-                            const initials = (r.role || 'ผู้').substring(0, 2);
+                            const hasRating = r.avg_rating !== null && r.avg_rating !== undefined && r.avg_rating !== '';
+                            const avgText = hasRating ? Number(r.avg_rating).toFixed(1) : '-';
+                            const labelParts = [r.gender, r.age_range, r.role || r.respondent_name || 'ผู้ตอบ'].filter(Boolean);
+                            const whoLabel = labelParts.join(' • ');
+                            const initials = String(r.role || r.gender || 'ผู้').trim().substring(0, 2);
                             return `
-                            <div class="recent-item">
-                                <div class="recent-avatar">${initials}</div>
-                                <div class="recent-content">
-                                    <div class="recent-title">${r.gender || ''} ${r.role || 'ผู้ตอบ'}</div>
-                                    <div class="recent-meta">${r.survey_title || ''} • ${formatThaiDateTime(r.submitted_at)}</div>
-                                    <div class="recent-stars">${starRating(avgR)}</div>
+                            <a href="responses.html?id=${encodeURIComponent(r.survey_id || '')}" class="dash-recent-item">
+                                <div class="dash-recent-avatar">${escapeHtml(initials)}</div>
+                                <div class="dash-recent-info">
+                                    <div class="dash-recent-top">
+                                        <div class="dash-recent-who" title="${escapeHtml(whoLabel)}">${escapeHtml(whoLabel)}</div>
+                                        <span class="dash-recent-time">${formatThaiDateTime(r.submitted_at)}</span>
+                                    </div>
+                                    <div class="dash-recent-survey" title="${escapeHtml(r.survey_title || '')}">${escapeHtml(r.survey_title || 'แบบประเมิน')}</div>
                                 </div>
-                            </div>`;
+                                <div class="dash-recent-score ${hasRating ? '' : 'is-empty'}">
+                                    ${hasRating ? `<i class="fas fa-star" style="font-size:0.72rem;"></i> ${avgText}` : '-'}
+                                </div>
+                            </a>`;
                         }).join('');
                     }
                 }
