@@ -822,6 +822,9 @@
                     <button type="button" class="btn btn-hero-ghost" onclick="copyReportUrl()">
                         <i class="fas fa-link"></i> คัดลอกลิงก์
                     </button>
+                    <button type="button" class="btn btn-hero-ghost" id="publicExportWordBtn" onclick="exportPublicWordReport()">
+                        <i class="fas fa-file-word"></i> ส่งออก Word (.docx)
+                    </button>
                     <a id="openAcademicReportBtn" href="#" target="_blank" class="btn btn-hero-white">
                         <i class="fas fa-file-pdf"></i> พิมพ์รายงานวิชาการ (PDF)
                     </a>
@@ -951,6 +954,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="js/demographic-cards.js?v=1.1"></script>
+    <script src="js/academic-word-export.js?v=1.0"></script>
     <script>
         let publicStatsData = null;
         let demographicQuestionsStore = [];
@@ -984,6 +988,33 @@
                     .catch(() => prompt('คัดลอกลิงก์รายงาน:', url));
             } else {
                 prompt('คัดลอกลิงก์รายงาน:', url);
+            }
+        }
+
+        async function exportPublicWordReport() {
+            if (!publicStatsData) return;
+            if (!window.AcademicWordExporter || typeof window.AcademicWordExporter.exportDocx !== 'function') {
+                showPublicToast('ไม่สามารถโหลดโมดูลส่งออก Word ได้');
+                return;
+            }
+            const btn = document.getElementById('publicExportWordBtn');
+            const orig = btn ? btn.innerHTML : '';
+            try {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังสร้าง...';
+                }
+                showPublicToast('กำลังสร้างรายงานวิชาการรูปแบบ Word (.docx)...');
+                await window.AcademicWordExporter.exportDocx(publicStatsData);
+                showPublicToast('ดาวน์โหลดไฟล์ Word (.docx) เรียบร้อยแล้ว');
+            } catch (err) {
+                console.error('Public Word export error:', err);
+                showPublicToast('เกิดข้อผิดพลาดในการสร้างไฟล์ Word');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = orig;
+                }
             }
         }
 

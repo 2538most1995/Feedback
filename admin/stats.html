@@ -432,6 +432,9 @@
                         <button type="button" class="btn btn-outline" id="printAcademicReportBtn" onclick="openAcademicReportPdf()" disabled style="border-color:#DC2626; color:#B91C1C;">
                             <i class="fas fa-file-pdf"></i> <span>พิมพ์รายงานวิชาการ (PDF)</span>
                         </button>
+                        <button type="button" class="btn btn-outline" id="exportWordBtn" onclick="exportToWord()" disabled style="border-color:#1D4ED8; color:#1D4ED8;">
+                            <i class="fas fa-file-word"></i> <span>ส่งออก Word (.docx)</span>
+                        </button>
                         <button type="button" class="btn btn-outline" id="shareReportBtn" onclick="openShareReportModal()" disabled style="border-color:#0284C7; color:#0369A1;">
                             <i class="fas fa-share-nodes"></i> <span>แชร์รายงาน</span>
                         </button>
@@ -563,6 +566,9 @@
         <button type="button" class="btn btn-outline" onclick="openAcademicReportPdf()" id="mobilePrintPdfBtn" style="border-color:#DC2626; color:#B91C1C;">
             <i class="fas fa-file-pdf"></i> <span>PDF</span>
         </button>
+        <button type="button" class="btn btn-outline" onclick="exportToWord()" id="mobileWordExportBtn" style="border-color:#1D4ED8; color:#1D4ED8;">
+            <i class="fas fa-file-word"></i> <span>Word</span>
+        </button>
         <button type="button" class="btn btn-outline" onclick="openShareReportModal()" id="mobileShareReportBtn" style="border-color:#0284C7; color:#0369A1;">
             <i class="fas fa-share-nodes"></i> <span>แชร์</span>
         </button>
@@ -641,7 +647,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="../js/demographic-cards.js?v=1.1"></script>
+    <script src="../js/academic-word-export.js?v=1.0"></script>
     <script src="js/admin.js?v=2.3"></script>
-    <script src="js/stats.js?v=2.9"></script>
+    <script src="js/stats.js?v=3.0"></script>
 </body>
 </html>

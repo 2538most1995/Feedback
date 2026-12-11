@@ -1684,6 +1684,32 @@
         }
     }
 
+    async function exportWordDocx() {
+        if (!state.data) return;
+        if (!global.AcademicWordExporter || typeof global.AcademicWordExporter.exportDocx !== 'function') {
+            alert('ไม่สามารถโหลดโมดูลส่งออกไฟล์ Word ได้ กรุณารีเฟรชหน้าเว็บ');
+            return;
+        }
+        const btn = document.getElementById('exportWordBtn');
+        const originalHtml = btn ? btn.innerHTML : '';
+        try {
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>กำลังสร้าง .docx...</span>';
+            }
+            saveStoredPreferences();
+            await global.AcademicWordExporter.exportDocx(state.data, state.prefs, state.overrides);
+        } catch (err) {
+            console.error('Word export error:', err);
+            alert('เกิดข้อผิดพลาดในการสร้างไฟล์ Word (.docx): ' + (err.message || 'ไม่ทราบสาเหตุ'));
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+    }
+
     // ---------------------------------------------------------
     // Data Loading & State Transitions
     // ---------------------------------------------------------
@@ -1793,6 +1819,8 @@
 
             const printBtn = document.getElementById('printPdfBtn');
             if (printBtn) printBtn.disabled = false;
+            const wordBtn = document.getElementById('exportWordBtn');
+            if (wordBtn) wordBtn.disabled = false;
 
             renderDocument();
 
@@ -1811,6 +1839,7 @@
         removeLogo,
         resetPreferences,
         printAcademicPdf,
+        exportWordDocx,
         // Expose pure helper for testing
         _buildReportHtml: buildReportHtml,
         _setStateForPreview: (data, prefs = {}, overrides = {}) => {

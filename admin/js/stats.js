@@ -84,6 +84,7 @@ function hideStatsAndShowEmpty() {
     const exportSpssBtn = document.getElementById('exportSpssBtn');
     const shareBtn = document.getElementById('shareReportBtn');
     const printPdfBtn = document.getElementById('printAcademicReportBtn');
+    const exportWordBtn = document.getElementById('exportWordBtn');
     const mobileStickyBar = document.getElementById('statsMobileStickyBar');
 
     if (statsArea) statsArea.style.display = 'none';
@@ -96,6 +97,7 @@ function hideStatsAndShowEmpty() {
     if (exportSpssBtn) exportSpssBtn.disabled = true;
     if (shareBtn) shareBtn.disabled = true;
     if (printPdfBtn) printPdfBtn.disabled = true;
+    if (exportWordBtn) exportWordBtn.disabled = true;
     if (mobileStickyBar) mobileStickyBar.classList.remove('is-visible');
 }
 
@@ -107,6 +109,7 @@ async function loadSurveyStats(surveyId) {
     const exportSpssBtn = document.getElementById('exportSpssBtn');
     const shareBtn = document.getElementById('shareReportBtn');
     const printPdfBtn = document.getElementById('printAcademicReportBtn');
+    const exportWordBtn = document.getElementById('exportWordBtn');
     const mobileStickyBar = document.getElementById('statsMobileStickyBar');
 
     if (!statsArea) return;
@@ -119,6 +122,7 @@ async function loadSurveyStats(surveyId) {
     if (exportSpssBtn) exportSpssBtn.disabled = true;
     if (shareBtn) shareBtn.disabled = true;
     if (printPdfBtn) printPdfBtn.disabled = true;
+    if (exportWordBtn) exportWordBtn.disabled = true;
     if (mobileStickyBar) mobileStickyBar.classList.remove('is-visible');
 
     try {
@@ -165,6 +169,7 @@ async function loadSurveyStats(surveyId) {
         if (exportSpssBtn) exportSpssBtn.disabled = false;
         if (shareBtn) shareBtn.disabled = false;
         if (printPdfBtn) printPdfBtn.disabled = false;
+        if (exportWordBtn) exportWordBtn.disabled = false;
         if (mobileStickyBar) mobileStickyBar.classList.add('is-visible');
 
         // Update overview cards
@@ -616,6 +621,41 @@ function openAcademicReportPdf() {
     const baseUrl = window.location.origin + window.location.pathname.replace(/\/admin\/.*$/, '');
     const reportUrl = `${baseUrl}/academic-report.html?id=${encodeURIComponent(currentSurveyId)}`;
     window.open(reportUrl, '_blank', 'noopener');
+}
+
+async function exportToWord() {
+    if (!currentSurveyId || !currentStatsData) {
+        showToast('กรุณาเลือกแบบประเมินก่อนส่งออกไฟล์ Word', 'warning');
+        return;
+    }
+    if (!window.AcademicWordExporter || typeof window.AcademicWordExporter.exportDocx !== 'function') {
+        showToast('ไม่สามารถโหลดโมดูลส่งออกไฟล์ Word ได้', 'error');
+        return;
+    }
+
+    const buttons = [
+        document.getElementById('exportWordBtn'),
+        document.getElementById('mobileWordExportBtn')
+    ].filter(Boolean);
+    const originalContent = buttons.map(btn => btn.innerHTML);
+
+    try {
+        buttons.forEach(btn => {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>กำลังสร้าง...</span>';
+        });
+        showToast('กำลังสร้างรายงานเชิงวิชาการรูปแบบ Word (.docx)...', 'info');
+        await window.AcademicWordExporter.exportDocx(currentStatsData);
+        showToast('ส่งออกรายงาน Word (.docx) สำเร็จ (ฟอนต์ TH Sarabun New)', 'success');
+    } catch (error) {
+        console.error('Word export error:', error);
+        showToast(error.message || 'เกิดข้อผิดพลาดในการส่งออกไฟล์ Word', 'error');
+    } finally {
+        buttons.forEach((btn, i) => {
+            btn.disabled = false;
+            btn.innerHTML = originalContent[i];
+        });
+    }
 }
 
 function getPublicReportUrl() {

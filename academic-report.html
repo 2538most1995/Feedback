@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/academic-report.css?v=1.0">
+    <link rel="stylesheet" href="css/academic-report.css?v=1.1">
 </head>
 <body class="theme-navy">
     <!-- Top Studio Bar (Hidden when printing) -->
@@ -33,6 +33,10 @@
 
             <button type="button" class="studio-btn studio-btn-ghost active" id="toggleDrawerBtn" onclick="AcademicReportStudio.toggleDrawer()">
                 <i class="fas fa-sliders"></i> <span>ปรับแต่งรายงาน</span>
+            </button>
+
+            <button type="button" class="studio-btn studio-btn-word" id="exportWordBtn" onclick="AcademicReportStudio.exportWordDocx()" disabled>
+                <i class="fas fa-file-word"></i> <span>ส่งออก Word (.docx)</span>
             </button>
 
             <button type="button" class="studio-btn studio-btn-print" id="printPdfBtn" onclick="AcademicReportStudio.printAcademicPdf()" disabled>
@@ -242,6 +246,7 @@
             });
         }
     </script>
-    <script src="js/academic-report.js?v=1.0"></script>
+    <script src="js/academic-word-export.js?v=1.0"></script>
+    <script src="js/academic-report.js?v=1.1"></script>
 </body>
 </html>
