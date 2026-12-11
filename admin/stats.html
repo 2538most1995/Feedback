@@ -336,6 +336,12 @@
             .sticky-action-bar.is-visible {
                 display: flex;
             }
+            .sticky-action-bar .btn {
+                padding: 8px 6px;
+                font-size: 0.78rem;
+                gap: 4px;
+                min-width: 0;
+            }
             .stats-filter-card {
                 padding: 14px;
                 flex-direction: column;
@@ -423,6 +429,9 @@
                         </div>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-outline" id="printAcademicReportBtn" onclick="openAcademicReportPdf()" disabled style="border-color:#DC2626; color:#B91C1C;">
+                            <i class="fas fa-file-pdf"></i> <span>พิมพ์รายงานวิชาการ (PDF)</span>
+                        </button>
                         <button type="button" class="btn btn-outline" id="shareReportBtn" onclick="openShareReportModal()" disabled style="border-color:#0284C7; color:#0369A1;">
                             <i class="fas fa-share-nodes"></i> <span>แชร์รายงาน</span>
                         </button>
@@ -551,6 +560,9 @@
 
     <!-- Mobile Sticky Action Bar -->
     <div class="sticky-action-bar" id="statsMobileStickyBar">
+        <button type="button" class="btn btn-outline" onclick="openAcademicReportPdf()" id="mobilePrintPdfBtn" style="border-color:#DC2626; color:#B91C1C;">
+            <i class="fas fa-file-pdf"></i> <span>PDF</span>
+        </button>
         <button type="button" class="btn btn-outline" onclick="openShareReportModal()" id="mobileShareReportBtn" style="border-color:#0284C7; color:#0369A1;">
             <i class="fas fa-share-nodes"></i> <span>แชร์</span>
         </button>
@@ -630,6 +642,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="../js/demographic-cards.js?v=1.1"></script>
     <script src="js/admin.js?v=2.3"></script>
-    <script src="js/stats.js?v=2.8"></script>
+    <script src="js/stats.js?v=2.9"></script>
 </body>
 </html>

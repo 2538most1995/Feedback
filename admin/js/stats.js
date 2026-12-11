@@ -83,6 +83,7 @@ function hideStatsAndShowEmpty() {
     const exportBtn = document.getElementById('exportExcelBtn');
     const exportSpssBtn = document.getElementById('exportSpssBtn');
     const shareBtn = document.getElementById('shareReportBtn');
+    const printPdfBtn = document.getElementById('printAcademicReportBtn');
     const mobileStickyBar = document.getElementById('statsMobileStickyBar');
 
     if (statsArea) statsArea.style.display = 'none';
@@ -94,6 +95,7 @@ function hideStatsAndShowEmpty() {
     if (exportBtn) exportBtn.disabled = true;
     if (exportSpssBtn) exportSpssBtn.disabled = true;
     if (shareBtn) shareBtn.disabled = true;
+    if (printPdfBtn) printPdfBtn.disabled = true;
     if (mobileStickyBar) mobileStickyBar.classList.remove('is-visible');
 }
 
@@ -104,6 +106,7 @@ async function loadSurveyStats(surveyId) {
     const exportBtn = document.getElementById('exportExcelBtn');
     const exportSpssBtn = document.getElementById('exportSpssBtn');
     const shareBtn = document.getElementById('shareReportBtn');
+    const printPdfBtn = document.getElementById('printAcademicReportBtn');
     const mobileStickyBar = document.getElementById('statsMobileStickyBar');
 
     if (!statsArea) return;
@@ -115,6 +118,7 @@ async function loadSurveyStats(surveyId) {
     if (exportBtn) exportBtn.disabled = true;
     if (exportSpssBtn) exportSpssBtn.disabled = true;
     if (shareBtn) shareBtn.disabled = true;
+    if (printPdfBtn) printPdfBtn.disabled = true;
     if (mobileStickyBar) mobileStickyBar.classList.remove('is-visible');
 
     try {
@@ -160,6 +164,7 @@ async function loadSurveyStats(surveyId) {
         if (exportBtn) exportBtn.disabled = false;
         if (exportSpssBtn) exportSpssBtn.disabled = false;
         if (shareBtn) shareBtn.disabled = false;
+        if (printPdfBtn) printPdfBtn.disabled = false;
         if (mobileStickyBar) mobileStickyBar.classList.add('is-visible');
 
         // Update overview cards
@@ -601,6 +606,16 @@ function renderQuestionTable(questions) {
             <td style="text-align:center;">${q.count || 0}</td>
         </tr>
     `).join('');
+}
+
+function openAcademicReportPdf() {
+    if (!currentSurveyId) {
+        showToast('กรุณาเลือกแบบประเมินก่อนพิมพ์รายงานวิชาการ', 'warning');
+        return;
+    }
+    const baseUrl = window.location.origin + window.location.pathname.replace(/\/admin\/.*$/, '');
+    const reportUrl = `${baseUrl}/academic-report.html?id=${encodeURIComponent(currentSurveyId)}`;
+    window.open(reportUrl, '_blank', 'noopener');
 }
 
 function getPublicReportUrl() {

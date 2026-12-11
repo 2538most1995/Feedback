@@ -822,9 +822,9 @@
                     <button type="button" class="btn btn-hero-ghost" onclick="copyReportUrl()">
                         <i class="fas fa-link"></i> คัดลอกลิงก์
                     </button>
-                    <button type="button" class="btn btn-hero-white" onclick="window.print()">
-                        <i class="fas fa-print"></i> พิมพ์ / บันทึก PDF
-                    </button>
+                    <a id="openAcademicReportBtn" href="#" target="_blank" class="btn btn-hero-white">
+                        <i class="fas fa-file-pdf"></i> พิมพ์รายงานวิชาการ (PDF)
+                    </a>
                 </div>
             </header>
 
@@ -1056,6 +1056,11 @@
             if (!id || !token) {
                 showError('ลิงก์รายงานไม่ครบถ้วน', 'กรุณาเปิดรายงานผ่านลิงก์ที่แชร์จากผู้ดูแลระบบ');
                 return;
+            }
+
+            const academicBtn = document.getElementById('openAcademicReportBtn');
+            if (academicBtn) {
+                academicBtn.href = `academic-report.html?id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`;
             }
 
             try {

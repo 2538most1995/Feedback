@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>รายงานผลการประเมินความพึงพอใจเชิงวิชาการ (PDF)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/academic-report.css?v=1.0">
+</head>
+<body class="theme-navy">
+    <!-- Top Studio Bar (Hidden when printing) -->
+    <header class="studio-topbar no-print">
+        <div class="studio-topbar-left">
+            <a id="studioBackBtn" href="admin/stats.html" class="studio-btn studio-btn-ghost" title="กลับหน้ารายงานผล">
+                <i class="fas fa-arrow-left"></i> <span>กลับ</span>
+            </a>
+            <span class="studio-brand-badge">
+                <i class="fas fa-graduation-cap"></i>
+                <span>รายงานเชิงวิชาการ A4</span>
+            </span>
+            <span class="studio-doc-name" id="studioDocName">กำลังโหลดรายงาน...</span>
+        </div>
+
+        <div class="studio-topbar-actions">
+            <div class="studio-theme-pills" role="group" aria-label="โทนสีเอกสาร">
+                <button type="button" class="studio-theme-pill active" data-theme="navy">กรมท่าวิชาการ</button>
+                <button type="button" class="studio-theme-pill" data-theme="mono">ขาว-ดำ APA</button>
+                <button type="button" class="studio-theme-pill" data-theme="indigo">ครามสถาบัน</button>
+            </div>
+
+            <button type="button" class="studio-btn studio-btn-ghost active" id="toggleDrawerBtn" onclick="AcademicReportStudio.toggleDrawer()">
+                <i class="fas fa-sliders"></i> <span>ปรับแต่งรายงาน</span>
+            </button>
+
+            <button type="button" class="studio-btn studio-btn-print" id="printPdfBtn" onclick="AcademicReportStudio.printAcademicPdf()" disabled>
+                <i class="fas fa-file-pdf"></i> <span>พิมพ์ / บันทึก PDF</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="studio-workspace">
+        <!-- Customization Side Drawer (Hidden when printing) -->
+        <aside class="studio-drawer no-print" id="studioDrawer" aria-label="ตั้งค่ารายงานวิชาการ">
+            <div class="drawer-header">
+                <h2><i class="fas fa-sliders" style="color:#1E3A5F;"></i> ตั้งค่ารายงานเชิงวิชาการ</h2>
+                <button type="button" class="drawer-close-btn" onclick="AcademicReportStudio.toggleDrawer()" title="ซ่อนแถบตั้งค่า">&times;</button>
+            </div>
+
+            <div class="drawer-body">
+                <div class="print-tip-box">
+                    <strong><i class="fas fa-circle-info"></i> วิธีบันทึกเป็นไฟล์ PDF คมชัด (A4)</strong>
+                    กดปุ่ม <b>“พิมพ์ / บันทึก PDF”</b> เลือกปลายทางเป็น <b>Save as PDF</b> ขนาดกระดาษ <b>A4</b> และติ๊กเลือก <b>Background graphics (กราฟิกพื้นหลัง)</b> เพื่อให้เส้นและกราฟแสดงครบถ้วน
+                </div>
+
+                <!-- 1. Academic Style & Rubric -->
+                <div class="drawer-group">
+                    <div class="drawer-group-title"><i class="fas fa-book-open"></i> มาตรฐานวิชาการและรูปแบบ</div>
+
+                    <div class="field-item">
+                        <label for="prefRubric">เกณฑ์การแปลความหมายค่าเฉลี่ย (5 ระดับ)</label>
+                        <select id="prefRubric" class="field-select">
+                            <option value="boonchom">บุญชม ศรีสะอาด (2560) (4.51–5.00 มากที่สุด)</option>
+                            <option value="standard_50">ช่วงชั้น 0.50 (4.50–5.00 มากที่สุด — ตรงแดชบอร์ด)</option>
+                            <option value="best">Best &amp; Kahn (1993) (4.21–5.00 มากที่สุด)</option>
+                        </select>
+                    </div>
+
+                    <div class="field-row-2">
+                        <div class="field-item">
+                            <label for="prefTheme">โทนสีรายงาน</label>
+                            <select id="prefTheme" class="field-select">
+                                <option value="navy">กรมท่าวิชาการ</option>
+                                <option value="mono">ขาว-ดำ APA</option>
+                                <option value="indigo">ครามสถาบัน</option>
+                            </select>
+                        </div>
+                        <div class="field-item">
+                            <label for="prefNumeralMode">รูปแบบตัวเลข</label>
+                            <select id="prefNumeralMode" class="field-select">
+                                <option value="arabic">เลขอารบิก (1, 2, 3)</option>
+                                <option value="thai">เลขไทย (๑, ๒, ๓)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Institutional & Document Metadata -->
+                <div class="drawer-group">
+                    <div class="drawer-group-title"><i class="fas fa-building-columns"></i> ข้อมูลหน่วยงานและเอกสาร</div>
+
+                    <div class="field-item">
+                        <label for="prefOrgName">ชื่อหน่วยงาน / สถานศึกษา</label>
+                        <input type="text" id="prefOrgName" class="field-input" placeholder="เช่น ศูนย์ส่งเสริมการเรียนรู้ / คณะ / สำนัก...">
+                    </div>
+
+                    <div class="field-item">
+                        <label for="prefDeptName">กลุ่มงาน / ฝ่ายที่รับผิดชอบ (ไม่บังคับ)</label>
+                        <input type="text" id="prefDeptName" class="field-input" placeholder="เช่น กลุ่มงานวิชาการ / งานประกันคุณภาพ">
+                    </div>
+
+                    <div class="field-row-2">
+                        <div class="field-item">
+                            <label for="prefFiscalYear">ปี พ.ศ. / ปีงบประมาณ</label>
+                            <input type="text" id="prefFiscalYear" class="field-input" placeholder="เช่น 2569">
+                        </div>
+                        <div class="field-item">
+                            <label for="prefDocCode">รหัสโครงการ / เลขที่เอกสาร</label>
+                            <input type="text" id="prefDocCode" class="field-input" placeholder="ไม่บังคับ">
+                        </div>
+                    </div>
+
+                    <div class="field-item">
+                        <label for="prefCustomTitle">ชื่อเรื่องบนรายงาน (เว้นว่างเพื่อใช้ชื่อแบบประเมิน)</label>
+                        <input type="text" id="prefCustomTitle" class="field-input" placeholder="ใช้ชื่อแบบประเมินอัตโนมัติ">
+                    </div>
+
+                    <div class="field-item">
+                        <label>ตราสัญลักษณ์ / โลโก้หน่วยงาน (ไม่บังคับ)</label>
+                        <div class="logo-upload-box">
+                            <img id="logoPreviewThumb" class="logo-preview-thumb" alt="ตัวอย่างโลโก้">
+                            <label class="studio-btn studio-btn-secondary" style="padding:6px 10px; font-size:0.76rem; cursor:pointer;">
+                                <i class="fas fa-upload"></i> เลือกรูปโลโก้
+                                <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none;">
+                            </label>
+                            <button type="button" id="removeLogoBtn" class="studio-btn studio-btn-danger-outline" style="padding:6px 10px; font-size:0.76rem; display:none;" onclick="AcademicReportStudio.removeLogo()">
+                                <i class="fas fa-trash-alt"></i> ลบ
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="field-item">
+                        <label for="prefObjective">วัตถุประสงค์ของการประเมิน (เว้นว่างเพื่อใช้ข้อความมาตรฐาน)</label>
+                        <textarea id="prefObjective" class="field-textarea" placeholder="ระบบจะสร้างวัตถุประสงค์มาตรฐานเชิงวิชาการให้อัตโนมัติหากเว้นว่าง"></textarea>
+                    </div>
+                </div>
+
+                <!-- 3. Sections & Table Options -->
+                <div class="drawer-group">
+                    <div class="drawer-group-title"><i class="fas fa-list-check"></i> องค์ประกอบที่แสดงในรายงาน</div>
+                    <div class="toggle-list">
+                        <label class="toggle-item"><input type="checkbox" id="prefShowCover"> <span>แสดงหน้าปกเอกสาร (แยกหน้าแรก)</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowExecutiveSummary"> <span>บทสรุปสำหรับผู้บริหารและดัชนีสรุป</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowMethodology"> <span>ระเบียบวิธีประเมิน ค่าความเชื่อมั่น (α) และเกณฑ์แปลผล</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowDemographics"> <span>ตารางข้อมูลทั่วไปของผู้ตอบแบบประเมิน</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowDemographicCharts"> <span>แผนภูมิประกอบข้อมูลทั่วไป (SVG)</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowZeroDemographics"> <span>แสดงตัวเลือกที่มี 0 คนในตารางข้อมูลทั่วไป</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowSatisfactionTable"> <span>ตารางสถิติระดับความพึงพอใจ (x̄, S.D., อันดับ)</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowExtraStatCols"> <span>เพิ่มคอลัมน์ Min–Max, N และร้อยละระดับ 4–5</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowSatisfactionCharts"> <span>แผนภูมิเปรียบเทียบรายข้อและการกระจายคะแนน (SVG)</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowComments"> <span>ข้อคิดเห็นและข้อเสนอแนะเพิ่มเติมเชิงคุณภาพ</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefFilterTrivialComments"> <span>คัดกรองคำตอบที่ระบุว่า “ไม่มี” หรือขีด (“-”) ออก</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowConclusion"> <span>สรุปผล อภิปรายผล และข้อเสนอแนะเพื่อการพัฒนา</span></label>
+                        <label class="toggle-item"><input type="checkbox" id="prefShowSignoff"> <span>ส่วนลงนามรับรองรายงานท้ายเอกสาร</span></label>
+                    </div>
+                </div>
+
+                <!-- 4. Custom Academic Discussion -->
+                <div class="drawer-group">
+                    <div class="drawer-group-title"><i class="fas fa-pen-nib"></i> อภิปรายผล / ข้อเสนอแนะเพิ่มเติม</div>
+                    <div class="field-item">
+                        <label for="prefCustomDiscussion">ข้อเสนอแนะเชิงนโยบายจากผู้จัดทำรายงาน (ไม่บังคับ)</label>
+                        <textarea id="prefCustomDiscussion" class="field-textarea" placeholder="พิมพ์ข้อเสนอแนะหรือการอภิปรายผลเพิ่มเติม (ขึ้นย่อหน้าใหม่ด้วยการกด Enter)"></textarea>
+                    </div>
+                </div>
+
+                <!-- 5. Official Sign-off Block -->
+                <div class="drawer-group">
+                    <div class="drawer-group-title"><i class="fas fa-signature"></i> ผู้ลงนามรับรองรายงาน</div>
+
+                    <div class="field-item">
+                        <label for="prefSignoffCols">จำนวนผู้ลงนาม</label>
+                        <select id="prefSignoffCols" class="field-select">
+                            <option value="1">1 ท่าน (ผู้จัดทำรายงาน)</option>
+                            <option value="2">2 ท่าน (ผู้จัดทำ / ผู้อนุมัติ)</option>
+                            <option value="3">3 ท่าน (ผู้จัดทำ / ผู้ตรวจสอบ / ผู้อำนวยการ)</option>
+                        </select>
+                    </div>
+
+                    <div class="field-item" style="gap:6px; background:#F8FAFC; padding:8px; border-radius:8px; border:1px solid #E2E8F0;">
+                        <label style="color:#1E3A5F;">ผู้ลงนามลำดับที่ 1</label>
+                        <input type="text" id="prefSigner1Role" class="field-input" placeholder="บทบาท เช่น ผู้จัดทำรายงาน">
+                        <input type="text" id="prefSigner1Name" class="field-input" placeholder="ชื่อ-สกุล (เว้นว่างเพื่อแสดงเส้นประ)">
+                        <input type="text" id="prefSigner1Position" class="field-input" placeholder="ตำแหน่ง">
+                    </div>
+
+                    <div id="signer2Fields" class="field-item" style="gap:6px; background:#F8FAFC; padding:8px; border-radius:8px; border:1px solid #E2E8F0;">
+                        <label style="color:#1E3A5F;">ผู้ลงนามลำดับที่ 2</label>
+                        <input type="text" id="prefSigner2Role" class="field-input" placeholder="บทบาท เช่น ผู้ตรวจสอบ / ผู้อนุมัติ">
+                        <input type="text" id="prefSigner2Name" class="field-input" placeholder="ชื่อ-สกุล (เว้นว่างเพื่อแสดงเส้นประ)">
+                        <input type="text" id="prefSigner2Position" class="field-input" placeholder="ตำแหน่ง">
+                    </div>
+
+                    <div id="signer3Fields" class="field-item" style="gap:6px; background:#F8FAFC; padding:8px; border-radius:8px; border:1px solid #E2E8F0; display:none;">
+                        <label style="color:#1E3A5F;">ผู้ลงนามลำดับที่ 3</label>
+                        <input type="text" id="prefSigner3Role" class="field-input" placeholder="บทบาท เช่น ผู้อำนวยการ">
+                        <input type="text" id="prefSigner3Name" class="field-input" placeholder="ชื่อ-สกุล (เว้นว่างเพื่อแสดงเส้นประ)">
+                        <input type="text" id="prefSigner3Position" class="field-input" placeholder="ตำแหน่ง">
+                    </div>
+                </div>
+
+                <!-- Reset button -->
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="studio-btn studio-btn-danger-outline" style="width:100%;" onclick="AcademicReportStudio.resetPreferences()">
+                        <i class="fas fa-rotate-left"></i> รีเซ็ตการตั้งค่าทั้งหมด
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main A4 Preview Stage -->
+        <main class="studio-preview-stage">
+            <div id="studioLoadingState" class="studio-state-card no-print">
+                <i class="fas fa-spinner fa-spin" style="color:#1E3A5F;"></i>
+                <h2>กำลังประมวลผลรายงานเชิงวิชาการ...</h2>
+                <p>ระบบกำลังวิเคราะห์สถิติ ค่าเฉลี่ย ส่วนเบี่ยงเบนมาตรฐาน และจัดเรียงหน้ากระดาษ A4</p>
+            </div>
+
+            <div id="studioErrorState" class="studio-state-card no-print" style="display:none;">
+                <i class="fas fa-exclamation-circle" style="color:#DC2626;"></i>
+                <h2 id="studioErrorTitle">ไม่สามารถเปิดรายงานได้</h2>
+                <p id="studioErrorDesc">กรุณาตรวจสอบข้อมูลและลองใหม่อีกครั้ง</p>
+                <a id="studioErrorAction" href="admin/stats.html" class="studio-btn studio-btn-secondary" style="display:none;">กลับหน้ารายงานผล</a>
+            </div>
+
+            <article id="academicPaper" class="academic-paper" style="display:none;" aria-label="เอกสารรายงานผลการประเมินความพึงพอใจเชิงวิชาการ">
+                <!-- Dynamically rendered by academic-report.js -->
+            </article>
+        </main>
+    </div>
+
+    <script>
+        // Auto-collapse drawer on smaller viewports so the A4 preview stays uncluttered
+        if (window.innerWidth <= 1180) {
+            document.addEventListener('DOMContentLoaded', () => {
+                const drawer = document.getElementById('studioDrawer');
+                const btn = document.getElementById('toggleDrawerBtn');
+                if (drawer) drawer.classList.add('is-collapsed');
+                if (btn) btn.classList.remove('active');
+            });
+        }
+    </script>
+    <script src="js/academic-report.js?v=1.0"></script>
+</body>
+</html>

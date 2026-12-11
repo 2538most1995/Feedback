@@ -1,0 +1,1275 @@
+/* Academic Satisfaction Evaluation Report (A4 Print / PDF Ready) */
+
+:root {
+    --acad-primary: #1E3A5F;
+    --acad-primary-soft: #EBF1F8;
+    --acad-primary-border: #B8C9DF;
+    --acad-accent: #2563EB;
+    --acad-accent-muted: #64748B;
+    --acad-ink: #111827;
+    --acad-ink-secondary: #334155;
+    --acad-muted: #64748B;
+    --acad-rule: #CBD5E1;
+    --acad-rule-strong: #1E293B;
+    --acad-surface-tint: #F8FAFC;
+    --acad-bar-fill: #1E3A5F;
+    --acad-bar-high: #0F766E;
+    --acad-bar-low: #B45309;
+    --acad-bar-track: #E2E8F0;
+    --acad-font-doc: 'Sarabun', 'TH Sarabun New', 'TH SarabunPSK', -apple-system, BlinkMacSystemFont, sans-serif;
+    --acad-font-ui: 'Prompt', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body.theme-mono {
+    --acad-primary: #111827;
+    --acad-primary-soft: #F3F4F6;
+    --acad-primary-border: #9CA3AF;
+    --acad-accent: #1F2937;
+    --acad-accent-muted: #4B5563;
+    --acad-ink: #000000;
+    --acad-ink-secondary: #1F2937;
+    --acad-muted: #4B5563;
+    --acad-rule: #D1D5DB;
+    --acad-rule-strong: #000000;
+    --acad-surface-tint: #F9FAFB;
+    --acad-bar-fill: #374151;
+    --acad-bar-high: #111827;
+    --acad-bar-low: #6B7280;
+    --acad-bar-track: #E5E7EB;
+}
+
+body.theme-indigo {
+    --acad-primary: #312E81;
+    --acad-primary-soft: #EEF2FF;
+    --acad-primary-border: #C7D2FE;
+    --acad-accent: #4F46E5;
+    --acad-accent-muted: #64748B;
+    --acad-ink: #0F172A;
+    --acad-ink-secondary: #334155;
+    --acad-muted: #64748B;
+    --acad-rule: #CBD5E1;
+    --acad-rule-strong: #1E1B4B;
+    --acad-surface-tint: #F8FAFC;
+    --acad-bar-fill: #4338CA;
+    --acad-bar-high: #0D9488;
+    --acad-bar-low: #D97706;
+    --acad-bar-track: #E2E8F0;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    background: #DDE3EC;
+    color: var(--acad-ink);
+    font-family: var(--acad-font-doc);
+    line-height: 1.62;
+    min-height: 100vh;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+/* =========================================================
+   SCREEN STUDIO TOOLBAR & CUSTOMIZATION DRAWER (NON-PRINT)
+   ========================================================= */
+
+.studio-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #0F172A;
+    color: #F8FAFC;
+    font-family: var(--acad-font-ui);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.24);
+}
+
+.studio-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+}
+
+.studio-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #FFFFFF;
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.studio-doc-name {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #CBD5E1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.studio-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.studio-theme-pills {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.studio-theme-pill {
+    background: transparent;
+    border: none;
+    color: #CBD5E1;
+    font-family: var(--acad-font-ui);
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.studio-theme-pill:hover {
+    color: #FFFFFF;
+}
+
+.studio-theme-pill.active {
+    background: #FFFFFF;
+    color: #0F172A;
+    font-weight: 600;
+}
+
+.studio-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    font-family: var(--acad-font-ui);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.studio-btn-ghost {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #F8FAFC;
+}
+
+.studio-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.studio-btn-ghost.active {
+    background: #38BDF8;
+    border-color: #38BDF8;
+    color: #0F172A;
+}
+
+.studio-btn-print {
+    background: #DC2626;
+    color: #FFFFFF;
+    box-shadow: 0 2px 10px rgba(220, 38, 38, 0.35);
+}
+
+.studio-btn-print:hover {
+    background: #B91C1C;
+    transform: translateY(-1px);
+}
+
+.studio-btn-secondary {
+    background: #F1F5F9;
+    border-color: #CBD5E1;
+    color: #334155;
+}
+
+.studio-btn-secondary:hover {
+    background: #E2E8F0;
+}
+
+.studio-btn-danger-outline {
+    background: #FFFFFF;
+    border-color: #FECACA;
+    color: #B91C1C;
+}
+
+.studio-btn-danger-outline:hover {
+    background: #FEF2F2;
+}
+
+/* Studio Workspace Layout */
+.studio-workspace {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: calc(100vh - 56px);
+    position: relative;
+}
+
+.studio-drawer {
+    width: 356px;
+    flex-shrink: 0;
+    background: #FFFFFF;
+    border-right: 1px solid #CBD5E1;
+    position: sticky;
+    top: 56px;
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+    font-family: var(--acad-font-ui);
+    box-shadow: 4px 0 24px rgba(15, 23, 42, 0.08);
+    transition: margin-left 0.22s ease, opacity 0.22s ease;
+    z-index: 50;
+}
+
+.studio-drawer.is-collapsed {
+    display: none;
+}
+
+.drawer-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #F8FAFC;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.drawer-header h2 {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.drawer-close-btn {
+    background: none;
+    border: none;
+    color: #64748B;
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.drawer-close-btn:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+}
+
+.drawer-body {
+    padding: 14px 18px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.drawer-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.drawer-group:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.drawer-group-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.field-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.field-item label {
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.field-input,
+.field-select,
+.field-textarea {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-family: var(--acad-font-ui);
+    font-size: 0.82rem;
+    color: #0F172A;
+    background: #FFFFFF;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field-input:focus,
+.field-select:focus,
+.field-textarea:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.field-textarea {
+    resize: vertical;
+    min-height: 68px;
+    line-height: 1.45;
+}
+
+.field-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.toggle-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: #1E293B;
+    cursor: pointer;
+    user-select: none;
+    line-height: 1.38;
+}
+
+.toggle-item input[type="checkbox"] {
+    margin-top: 2px;
+    width: 15px;
+    height: 15px;
+    accent-color: #1E3A5F;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.logo-upload-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.logo-preview-thumb {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 3px;
+    background: #F8FAFC;
+    display: none;
+}
+
+.print-tip-box {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.76rem;
+    color: #1E40AF;
+    line-height: 1.5;
+}
+
+.print-tip-box strong {
+    display: block;
+    margin-bottom: 3px;
+}
+
+/* Preview Canvas Area */
+.studio-preview-stage {
+    flex: 1;
+    min-width: 0;
+    padding: 28px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Loading & Error States */
+.studio-state-card {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 14px;
+    padding: 44px 28px;
+    text-align: center;
+    max-width: 520px;
+    width: 100%;
+    margin: 56px auto;
+    font-family: var(--acad-font-ui);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.studio-state-card i {
+    font-size: 2.4rem;
+    margin-bottom: 14px;
+    display: block;
+}
+
+.studio-state-card h2 {
+    font-size: 1.12rem;
+    margin-bottom: 8px;
+    color: #0F172A;
+}
+
+.studio-state-card p {
+    font-size: 0.88rem;
+    color: #64748B;
+    margin-bottom: 18px;
+}
+
+/* =========================================================
+   ACADEMIC PAPER DOCUMENT (A4 WYSIWYG)
+   ========================================================= */
+
+.academic-paper {
+    width: 210mm;
+    max-width: 100%;
+    background: #FFFFFF;
+    color: var(--acad-ink);
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+    border-radius: 3px;
+    padding: 20mm 18mm 20mm 22mm;
+    font-family: var(--acad-font-doc);
+    font-size: 11.2pt;
+    line-height: 1.62;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Screen visual divider between cover and body */
+.cover-page-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 22px -18mm 28px -22mm;
+    padding: 0 14mm;
+    color: #94A3B8;
+    font-family: var(--acad-font-ui);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+}
+
+.cover-page-divider::before,
+.cover-page-divider::after {
+    content: '';
+    flex: 1;
+    border-top: 1.5px dashed #CBD5E1;
+}
+
+/* ---- COVER PAGE ---- */
+.acad-cover {
+    min-height: 246mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8mm 4mm 6mm;
+    border-top: 4pt solid var(--acad-primary);
+    border-bottom: 2pt solid var(--acad-primary);
+    position: relative;
+}
+
+.acad-cover-top {
+    text-align: center;
+}
+
+.acad-cover-logo {
+    max-height: 26mm;
+    max-width: 60mm;
+    object-fit: contain;
+    margin: 0 auto 6mm;
+    display: block;
+}
+
+.acad-cover-emblem-rule {
+    width: 36mm;
+    height: 1.5pt;
+    background: var(--acad-primary);
+    margin: 0 auto 7mm;
+}
+
+.acad-cover-doc-type {
+    font-size: 13pt;
+    font-weight: 700;
+    color: var(--acad-primary);
+    letter-spacing: 0.04em;
+    margin-bottom: 3mm;
+}
+
+.acad-cover-doc-type-en {
+    font-size: 9.5pt;
+    font-weight: 600;
+    color: var(--acad-muted);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 10mm;
+}
+
+.acad-cover-center {
+    text-align: center;
+    padding: 10mm 4mm;
+    border-top: 1pt solid var(--acad-rule);
+    border-bottom: 1pt solid var(--acad-rule);
+    margin: 6mm 0;
+}
+
+.acad-cover-title {
+    font-size: 19pt;
+    font-weight: 700;
+    line-height: 1.42;
+    color: var(--acad-ink);
+    margin-bottom: 4mm;
+    word-break: break-word;
+}
+
+.acad-cover-subtitle {
+    font-size: 11.5pt;
+    font-weight: 400;
+    color: var(--acad-ink-secondary);
+    line-height: 1.58;
+    max-width: 145mm;
+    margin: 0 auto;
+}
+
+.acad-cover-meta-card {
+    margin: 8mm auto 4mm;
+    width: 100%;
+    max-width: 152mm;
+    background: var(--acad-surface-tint);
+    border: 0.75pt solid var(--acad-rule);
+    border-left: 3pt solid var(--acad-primary);
+    padding: 4.5mm 6.5mm;
+    text-align: left;
+}
+
+.acad-cover-meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.6pt;
+    text-align: left;
+}
+
+.acad-cover-meta-table td {
+    padding: 2mm 1.5mm;
+    vertical-align: top;
+    line-height: 1.5;
+    text-align: left;
+}
+
+.acad-cover-meta-table td.meta-label {
+    width: 48mm;
+    font-weight: 700;
+    color: var(--acad-primary);
+    white-space: nowrap;
+}
+
+.acad-cover-meta-table td.meta-val {
+    color: var(--acad-ink);
+}
+
+.acad-cover-bottom {
+    text-align: center;
+    padding-top: 8mm;
+}
+
+.acad-cover-org {
+    font-size: 13pt;
+    font-weight: 700;
+    color: var(--acad-ink);
+    margin-bottom: 1.5mm;
+}
+
+.acad-cover-dept {
+    font-size: 11pt;
+    color: var(--acad-ink-secondary);
+    margin-bottom: 2.5mm;
+}
+
+.acad-cover-year {
+    font-size: 11pt;
+    font-weight: 600;
+    color: var(--acad-primary);
+}
+
+/* ---- INLINE HEADER (WHEN COVER PAGE IS HIDDEN) ---- */
+.acad-inline-header {
+    border-top: 3pt solid var(--acad-primary);
+    border-bottom: 1.25pt solid var(--acad-rule-strong);
+    padding: 5mm 0 4.5mm;
+    margin-bottom: 7mm;
+    display: flex;
+    align-items: center;
+    gap: 6mm;
+}
+
+.acad-inline-header-logo {
+    max-height: 18mm;
+    max-width: 28mm;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.acad-inline-header-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.acad-inline-header-kicker {
+    font-size: 9.5pt;
+    font-weight: 700;
+    color: var(--acad-primary);
+    letter-spacing: 0.03em;
+    margin-bottom: 1mm;
+}
+
+.acad-inline-header-title {
+    font-size: 14.5pt;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--acad-ink);
+    margin-bottom: 1.5mm;
+}
+
+.acad-inline-header-meta {
+    font-size: 9.5pt;
+    color: var(--acad-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2mm 6mm;
+}
+
+/* ---- DOCUMENT SECTIONS & TYPOGRAPHY ---- */
+.acad-section {
+    margin-bottom: 7.5mm;
+}
+
+.acad-section-heading {
+    font-size: 13pt;
+    font-weight: 700;
+    color: var(--acad-primary);
+    padding-bottom: 1.8mm;
+    border-bottom: 1.25pt solid var(--acad-primary);
+    margin-bottom: 4mm;
+    display: flex;
+    align-items: baseline;
+    gap: 2.5mm;
+    break-after: avoid;
+    page-break-after: avoid;
+}
+
+.acad-section-num {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--acad-primary);
+}
+
+.acad-subheading {
+    font-size: 11.4pt;
+    font-weight: 700;
+    color: var(--acad-ink);
+    margin: 4mm 0 2mm;
+    break-after: avoid;
+    page-break-after: avoid;
+}
+
+.acad-paragraph {
+    text-align: left;
+    text-indent: 10mm;
+    margin-bottom: 3mm;
+    color: var(--acad-ink);
+    line-height: 1.66;
+}
+
+.acad-paragraph.no-indent {
+    text-indent: 0;
+}
+
+.acad-list {
+    margin: 2mm 0 3.5mm 6mm;
+    padding-left: 4mm;
+}
+
+.acad-list li {
+    margin-bottom: 1.6mm;
+    line-height: 1.58;
+    text-align: left;
+}
+
+.acad-callout {
+    background: var(--acad-surface-tint);
+    border: 0.75pt solid var(--acad-rule);
+    border-left: 3pt solid var(--acad-primary);
+    padding: 3.5mm 5mm;
+    margin: 3.5mm 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.acad-callout-title {
+    font-weight: 700;
+    font-size: 10.6pt;
+    color: var(--acad-primary);
+    margin-bottom: 1.5mm;
+}
+
+/* ---- KPI SUMMARY STRIP ---- */
+.acad-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3mm;
+    margin: 4mm 0 5mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.acad-kpi-box {
+    border: 0.75pt solid var(--acad-rule);
+    border-top: 2pt solid var(--acad-primary);
+    background: var(--acad-surface-tint);
+    padding: 3mm 3mm;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.acad-kpi-label {
+    font-size: 9pt;
+    font-weight: 600;
+    color: var(--acad-muted);
+    margin-bottom: 1.2mm;
+    line-height: 1.3;
+}
+
+.acad-kpi-value {
+    font-size: 14pt;
+    font-weight: 700;
+    color: var(--acad-primary);
+    line-height: 1.22;
+    font-variant-numeric: tabular-nums;
+}
+
+.acad-kpi-sub {
+    font-size: 8.6pt;
+    color: var(--acad-ink-secondary);
+    margin-top: 1mm;
+    line-height: 1.3;
+}
+
+/* ---- APA THREE-LINE ACADEMIC TABLES ---- */
+.acad-table-block {
+    margin: 4.5mm 0 5.5mm;
+}
+
+.acad-table-caption {
+    margin-bottom: 2.2mm;
+    line-height: 1.48;
+    break-after: avoid;
+    page-break-after: avoid;
+}
+
+.acad-table-caption-num {
+    font-weight: 700;
+    color: var(--acad-ink);
+    font-size: 10.8pt;
+}
+
+.acad-table-caption-title {
+    font-weight: 500;
+    color: var(--acad-ink);
+    font-size: 10.8pt;
+}
+
+table.acad-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.2pt;
+    line-height: 1.45;
+    border-top: 1.5pt solid var(--acad-rule-strong);
+    border-bottom: 1.5pt solid var(--acad-rule-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+table.acad-table thead {
+    display: table-header-group;
+}
+
+table.acad-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+table.acad-table th {
+    padding: 2.4mm 2.5mm;
+    font-weight: 700;
+    color: var(--acad-ink);
+    background: var(--acad-primary-soft);
+    border-bottom: 1pt solid var(--acad-rule-strong);
+    vertical-align: middle;
+    text-align: left;
+}
+
+table.acad-table td {
+    padding: 1.75mm 2.4mm;
+    border-bottom: 0.5pt solid var(--acad-rule);
+    vertical-align: top;
+    color: var(--acad-ink);
+}
+
+table.acad-table tbody.keep-group {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+table.acad-table tbody:last-child tr:last-child td {
+    border-bottom: none;
+}
+
+table.acad-table th.col-num,
+table.acad-table td.col-num {
+    text-align: center;
+    white-space: nowrap;
+}
+
+table.acad-table th.col-stat,
+table.acad-table td.col-stat {
+    text-align: right;
+    white-space: nowrap;
+    padding-right: 3mm;
+}
+
+table.acad-table th.col-center,
+table.acad-table td.col-center {
+    text-align: center;
+    white-space: nowrap;
+}
+
+table.acad-table tr.row-group-header td {
+    font-weight: 700;
+    color: var(--acad-primary);
+    background: var(--acad-surface-tint);
+    border-top: 0.75pt solid var(--acad-rule);
+    border-bottom: 0.75pt solid var(--acad-rule);
+    padding-top: 2.3mm;
+    padding-bottom: 2.1mm;
+}
+
+table.acad-table tr.row-indent td:first-child {
+    padding-left: 7mm;
+}
+
+table.acad-table tr.row-subtotal td {
+    font-weight: 700;
+    background: var(--acad-surface-tint);
+    border-top: 0.75pt solid var(--acad-rule-strong);
+    border-bottom: 0.75pt solid var(--acad-rule-strong);
+}
+
+table.acad-table tr.row-overall td {
+    font-weight: 700;
+    background: var(--acad-primary-soft);
+    border-top: 1pt solid var(--acad-rule-strong);
+    border-bottom: none;
+    color: var(--acad-ink);
+    padding-top: 2.5mm;
+    padding-bottom: 2.5mm;
+}
+
+table.acad-table.compact-table {
+    font-size: 9.8pt;
+}
+
+table.acad-table.compact-table th,
+table.acad-table.compact-table td {
+    padding: 1.7mm 2.2mm;
+}
+
+.acad-table-note {
+    font-size: 9.2pt;
+    color: var(--acad-muted);
+    margin-top: 1.8mm;
+    line-height: 1.48;
+}
+
+.acad-level-tag {
+    display: inline-block;
+    font-weight: 600;
+    font-size: 9.6pt;
+    white-space: nowrap;
+}
+
+.acad-level-tag.lvl-5 { color: #065F46; }
+.acad-level-tag.lvl-4 { color: #1E3A8A; }
+.acad-level-tag.lvl-3 { color: #92400E; }
+.acad-level-tag.lvl-2 { color: #9A3412; }
+.acad-level-tag.lvl-1 { color: #991B1B; }
+
+body.theme-mono .acad-level-tag {
+    color: #000000 !important;
+}
+
+/* ---- VECTOR SVG FIGURES ---- */
+.acad-figure {
+    margin: 5mm 0 6mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.acad-figure-frame {
+    border: 0.75pt solid var(--acad-rule);
+    background: #FFFFFF;
+    padding: 4mm 4mm 3mm;
+}
+
+.acad-figure-frame svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.acad-figure-caption {
+    margin-top: 2.2mm;
+    font-size: 10pt;
+    line-height: 1.45;
+    color: var(--acad-ink);
+    text-align: center;
+}
+
+.acad-figure-caption strong {
+    font-weight: 700;
+}
+
+.acad-demo-charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4mm;
+    margin: 4mm 0 5mm;
+}
+
+.acad-demo-mini-card {
+    border: 0.75pt solid var(--acad-rule);
+    padding: 3mm 3.5mm 2.5mm;
+    background: #FFFFFF;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.acad-demo-mini-title {
+    font-size: 9.8pt;
+    font-weight: 700;
+    color: var(--acad-primary);
+    margin-bottom: 2mm;
+    padding-bottom: 1.2mm;
+    border-bottom: 0.5pt solid var(--acad-rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.acad-demo-mini-title span.mini-n {
+    font-size: 8.6pt;
+    font-weight: 500;
+    color: var(--acad-muted);
+    white-space: nowrap;
+}
+
+/* ---- QUALITATIVE COMMENTS ---- */
+.acad-comment-group {
+    margin-bottom: 4.5mm;
+}
+
+.acad-comment-list {
+    margin: 2mm 0 2mm 5mm;
+    padding-left: 5mm;
+    font-size: 10.4pt;
+}
+
+.acad-comment-list li {
+    margin-bottom: 1.4mm;
+    line-height: 1.52;
+    word-break: break-word;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+/* ---- METHODOLOGY FORMULA / RELIABILITY STRIP ---- */
+.acad-reliability-box {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3mm;
+    margin: 3mm 0 4mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.acad-rel-item {
+    border: 0.75pt solid var(--acad-rule);
+    background: var(--acad-surface-tint);
+    padding: 2.5mm 3.5mm;
+    font-size: 9.6pt;
+}
+
+.acad-rel-item .rel-label {
+    font-size: 8.6pt;
+    color: var(--acad-muted);
+    margin-bottom: 0.8mm;
+}
+
+.acad-rel-item .rel-value {
+    font-weight: 700;
+    color: var(--acad-ink);
+    font-size: 10.6pt;
+}
+
+/* ---- SIGN-OFF BLOCK ---- */
+.acad-signoff-section {
+    margin-top: 6mm;
+    padding-top: 2mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.acad-signoff-grid {
+    display: grid;
+    gap: 6mm 10mm;
+    margin-top: 4mm;
+}
+
+.acad-signoff-grid.cols-1 {
+    grid-template-columns: 1fr;
+    max-width: 90mm;
+    margin-left: auto;
+}
+
+.acad-signoff-grid.cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.acad-signoff-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.acad-sign-card {
+    text-align: center;
+    font-size: 10.4pt;
+    line-height: 1.62;
+}
+
+.acad-sign-role {
+    font-weight: 700;
+    color: var(--acad-primary);
+    margin-bottom: 9mm;
+}
+
+.acad-sign-line {
+    color: var(--acad-ink);
+    margin-bottom: 1.5mm;
+    letter-spacing: 0.02em;
+}
+
+.acad-sign-name {
+    color: var(--acad-ink);
+    font-weight: 600;
+}
+
+.acad-sign-pos {
+    font-size: 9.6pt;
+    color: var(--acad-ink-secondary);
+}
+
+.acad-sign-date {
+    font-size: 9.2pt;
+    color: var(--acad-muted);
+    margin-top: 1mm;
+}
+
+/* ---- DOCUMENT COLOPHON ---- */
+.acad-doc-colophon {
+    margin-top: 8mm;
+    padding-top: 3mm;
+    border-top: 0.75pt solid var(--acad-rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 8.6pt;
+    color: var(--acad-muted);
+}
+
+/* ---- RESPONSIVE SCREEN ONLY ---- */
+@media screen and (max-width: 1120px) {
+    .studio-drawer {
+        position: fixed;
+        left: 0;
+        top: 56px;
+        bottom: 0;
+        height: auto;
+        z-index: 120;
+    }
+    .studio-preview-stage {
+        padding: 18px 12px 48px;
+    }
+    .academic-paper {
+        padding: 12mm 10mm;
+    }
+    .cover-page-divider {
+        margin: 18px -10mm 22px -10mm;
+    }
+}
+
+@media screen and (max-width: 720px) {
+    .acad-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .acad-demo-charts-grid,
+    .acad-reliability-box,
+    .acad-signoff-grid.cols-2,
+    .acad-signoff-grid.cols-3 {
+        grid-template-columns: 1fr;
+    }
+    .studio-theme-pills {
+        display: none;
+    }
+}
+
+/* =========================================================
+   PRINT / SAVE-AS-PDF RULES (A4 ACADEMIC STANDARD)
+   ========================================================= */
+@page {
+    size: A4 portrait;
+    margin: 20mm 18mm 20mm 22mm;
+}
+
+@media print {
+    html, body {
+        background: #FFFFFF !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+    }
+
+    .studio-topbar,
+    .studio-drawer,
+    .cover-page-divider,
+    .no-print {
+        display: none !important;
+    }
+
+    .studio-workspace,
+    .studio-preview-stage {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+    }
+
+    .academic-paper {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        font-size: 11pt;
+        line-height: 1.58;
+    }
+
+    .acad-cover {
+        min-height: 248mm;
+        max-height: 254mm;
+        padding: 6mm 2mm 5mm;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .acad-section-heading,
+    .acad-subheading,
+    .acad-table-caption {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    .acad-kpi-grid,
+    .acad-figure,
+    .acad-demo-mini-card,
+    .acad-callout,
+    .acad-reliability-box,
+    .acad-signoff-section {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    table.acad-table {
+        page-break-inside: auto;
+    }
+
+    table.acad-table thead {
+        display: table-header-group;
+    }
+
+    table.acad-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .acad-paragraph {
+        orphans: 3;
+        widows: 3;
+    }
+}
