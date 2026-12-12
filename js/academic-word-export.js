@@ -1,10 +1,13 @@
 // Academic Satisfaction Evaluation Report - Native OOXML Word (.docx) Exporter
-// Generates standards-compliant .docx files (A4, TH Sarabun New 16pt with Complex Script support,
+// Generates .docx files (A4, embedded Sarabun with Complex Script support,
 // APA three-line tables with repeating headers, Word PAGE/NUMPAGES footer, and crisp 3x PNG charts).
 (function (global) {
     'use strict';
 
     const { load, documentDetails, ratingChartPages } = global.AcademicReportSettings;
+    const DOC_FONT = 'Sarabun';
+    const FONT_ASSET_PATH = new URL('../assets/fonts/sarabun/', document.currentScript.src);
+    const FONT_FACES = ['Regular', 'Bold', 'Italic', 'BoldItalic'];
     const THAI_MONTHS = [
         'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
         'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
@@ -16,10 +19,11 @@
     const PAGE_H = 16838;       // 297 mm
     const MARGIN_TOP = 1134;    // 20 mm
     const MARGIN_BOTTOM = 1134; // 20 mm
-    const MARGIN_LEFT = 1361;   // 24 mm (binding side)
-    const MARGIN_RIGHT = 1077;  // 19 mm
-    const CONTENT_W = PAGE_W - MARGIN_LEFT - MARGIN_RIGHT; // 9468 twips (~167 mm)
+    const MARGIN_LEFT = 1247;   // 22 mm
+    const MARGIN_RIGHT = 1020;  // 18 mm
+    const CONTENT_W = PAGE_W - MARGIN_LEFT - MARGIN_RIGHT;
     const EMU_PER_TWIP = 635;
+    const WORD_RELATIONSHIP = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
     const RUBRICS = {
         standard_50: {
@@ -787,11 +791,11 @@
     }
 
     // ---------------------------------------------------------
-    // OOXML Building Primitives (TH Sarabun New + Complex Script)
+    // OOXML Building Primitives
     // ---------------------------------------------------------
     function rPr(opts = {}) {
-        const sizeHalfPt = Math.round((opts.sizePt || 16) * 2);
-        const font = opts.font || 'TH Sarabun New';
+        const sizeHalfPt = Math.round((opts.sizePt || 11) * 2);
+        const font = opts.font || DOC_FONT;
         // Strict ECMA-376 CT_RPr order: rFonts -> b -> bCs -> i -> iCs -> color -> sz -> szCs -> lang
         const parts = [
             `<w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}" w:eastAsia="${font}"/>`
@@ -800,7 +804,7 @@
         if (opts.italic) parts.push('<w:i/><w:iCs/>');
         if (opts.color) parts.push(`<w:color w:val="${opts.color}"/>`);
         parts.push(`<w:sz w:val="${sizeHalfPt}"/><w:szCs w:val="${sizeHalfPt}"/>`);
-        parts.push('<w:lang w:val="en-US" w:bidi="th-TH"/>');
+        parts.push('<w:lang w:val="th-TH" w:bidi="th-TH"/>');
         return `<w:rPr>${parts.join('')}</w:rPr>`;
     }
 
@@ -832,8 +836,8 @@
         }
         const before = opts.spaceBefore ?? 0;
         const after = opts.spaceAfter ?? 80;
-        const line = opts.line ?? 276; // 1.15x single line spacing (ideal for TH Sarabun New)
-        pPrParts.push(`<w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>`);
+        const line = opts.line ?? 276;
+        pPrParts.push(`<w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="${opts.lineRule || 'auto'}"/>`);
 
         const indParts = [];
         if (opts.leftIndent) indParts.push(`w:left="${opts.leftIndent}"`);
@@ -841,7 +845,7 @@
         if (opts.firstLine) indParts.push(`w:firstLine="${opts.firstLine}"`);
         if (indParts.length > 0) pPrParts.push(`<w:ind ${indParts.join(' ')}/>`);
 
-        if (opts.align) pPrParts.push(`<w:jc w:val="${opts.align}"/>`);
+        pPrParts.push(`<w:jc w:val="${opts.align || 'left'}"/>`);
 
         const pPr = `<w:pPr>${pPrParts.join('')}</w:pPr>`;
         const content = Array.isArray(runsOrText)
@@ -916,7 +920,7 @@
                 + `<w:insideV w:val="${opts.boxInsideV ? 'single' : 'none'}" w:sz="${opts.boxInsideV ? 4 : 0}" w:space="0" w:color="${ruleColor}"/>`
                 + `</w:tblBorders>`
             : `<w:tblBorders>`
-                + `<w:top w:val="${borderVal(topSz)}" w:sz="${topSz}" w:space="0" w:color="${strongColor}"/>`
+                + `<w:top w:val="${borderVal(topSz)}" w:sz="${topSz}" w:space="0" w:color="${opts.topColor || strongColor}"/>`
                 + `<w:bottom w:val="${borderVal(bottomSz)}" w:sz="${bottomSz}" w:space="0" w:color="${strongColor}"/>`
                 + `<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>`
                 + `<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>`
@@ -933,7 +937,7 @@
             + `<w:jc w:val="${opts.align || 'center'}"/>`
             + borders
             + `<w:tblLayout w:type="fixed"/>`
-            + `<w:tblCellMar><w:top w:w="${cellMarTop}" w:type="dxa"/><w:bottom w:w="${cellMarTop}" w:type="dxa"/><w:left w:w="${cellMarSide}" w:type="dxa"/><w:right w:w="${cellMarSide}" w:type="dxa"/></w:tblCellMar>`
+            + `<w:tblCellMar><w:top w:w="${cellMarTop}" w:type="dxa"/><w:left w:w="${cellMarSide}" w:type="dxa"/><w:bottom w:w="${opts.padBottom ?? cellMarTop}" w:type="dxa"/><w:right w:w="${cellMarSide}" w:type="dxa"/></w:tblCellMar>`
             + `</w:tblPr>`
             + `<w:tblGrid>${gridCols}</w:tblGrid>`
             + rowsXml
@@ -955,10 +959,40 @@
         if (opts.topBorder) tcBorders.push(`<w:top w:val="single" w:sz="${opts.topBorder.sz}" w:space="0" w:color="${opts.topBorder.color}"/>`);
         if (opts.leftBorder) tcBorders.push(`<w:left w:val="single" w:sz="${opts.leftBorder.sz}" w:space="0" w:color="${opts.leftBorder.color}"/>`);
         if (opts.bottomBorder) tcBorders.push(`<w:bottom w:val="single" w:sz="${opts.bottomBorder.sz}" w:space="0" w:color="${opts.bottomBorder.color}"/>`);
+        if (opts.rightBorder) tcBorders.push(`<w:right w:val="single" w:sz="${opts.rightBorder.sz}" w:space="0" w:color="${opts.rightBorder.color}"/>`);
         if (tcBorders.length > 0) tcPrParts.push(`<w:tcBorders>${tcBorders.join('')}</w:tcBorders>`);
         if (opts.shading) tcPrParts.push(`<w:shd w:val="clear" w:color="auto" w:fill="${opts.shading}"/>`);
         if (opts.vAlign) tcPrParts.push(`<w:vAlign w:val="${opts.vAlign}"/>`);
         return `<w:tc><w:tcPr>${tcPrParts.join('')}</w:tcPr>${paragraphsXml}</w:tc>`;
+    }
+
+    async function embeddedFontParts() {
+        const fonts = await Promise.all(FONT_FACES.map(async (face, index) => {
+            const response = await fetch(new URL(`${DOC_FONT}-${face}.ttf`, FONT_ASSET_PATH));
+            if (!response.ok) throw new Error('ไม่สามารถโหลดฟอนต์ Sarabun สำหรับไฟล์ Word ได้');
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            if (bytes.length < 32 || new DataView(bytes.buffer).getUint32(0) !== 0x00010000) {
+                throw new Error('ไฟล์ฟอนต์ Sarabun สำหรับ Word ไม่ถูกต้อง');
+            }
+
+            // ECMA-376 font parts mask the first 32 bytes using the reversed GUID.
+            const key = crypto.getRandomValues(new Uint8Array(16));
+            key[6] = (key[6] & 0x0f) | 0x40;
+            key[8] = (key[8] & 0x3f) | 0x80;
+            const hex = Array.from(key, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+            const guid = `{${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}}`;
+            for (let i = 0; i < 32; i++) bytes[i] ^= key[15 - (i % 16)];
+
+            return { face, id: `rId${index + 1}`, target: `fonts/${DOC_FONT}-${face}.odttf`, bytes, guid };
+        }));
+        const fontsXml = fonts.map(font => `<w:embed${font.face} r:id="${font.id}" w:fontKey="${font.guid}"/>`).join('');
+        const relationships = fonts.map(font => `<Relationship Id="${font.id}" Type="${WORD_RELATIONSHIP}/font" Target="${font.target}"/>`).join('');
+
+        return [
+            { name: 'word/fontTable.xml', data: `<?xml version="1.0" encoding="UTF-8"?><w:fonts xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${WORD_RELATIONSHIP}"><w:font w:name="${DOC_FONT}">${fontsXml}</w:font></w:fonts>` },
+            { name: 'word/_rels/fontTable.xml.rels', data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relationships}</Relationships>` },
+            ...fonts.map(font => ({ name: `word/${font.target}`, data: font.bytes }))
+        ];
     }
 
     // ---------------------------------------------------------
@@ -1037,7 +1071,10 @@
         const includeRatingCharts = prefs.showSatisfactionCharts && ratedQuestions.length > 0;
         if (includeDemoChart || includeRatingCharts) await ensureThaiFontsLoaded();
 
-        const logoPng = prefs.logoDataUrl ? await dataUrlToNormalizedPng(prefs.logoDataUrl) : null;
+        const [fontParts, logoPng] = await Promise.all([
+            embeddedFontParts(),
+            prefs.logoDataUrl ? dataUrlToNormalizedPng(prefs.logoDataUrl) : null
+        ]);
         const logoRef = logoPng ? registerPng(logoPng, 'Organization Logo') : null;
 
         let demoChartRef = null;
@@ -1062,11 +1099,11 @@
             distChartRef = registerPng(distPng, 'Rating Distribution Chart');
         }
 
-        // Helper builders styled for Thai Academic Word (TH Sarabun New 16pt)
+        // Typography follows the A4 preview and leaves room for Thai vowel marks.
         const sectionHeading = (num, title) => para(
             [
-                run(`ส่วนที่ ${fmt.fmtNum(num)}  `, { sizePt: 18, bold: true, color: colors.primary }),
-                run(title, { sizePt: 18, bold: true, color: colors.primary })
+                run(`ส่วนที่ ${fmt.fmtNum(num)}  `, { sizePt: 13, bold: true, color: colors.primary }),
+                run(title, { sizePt: 13, bold: true, color: colors.primary })
             ],
             {
                 style: 'Heading1',
@@ -1079,42 +1116,43 @@
         );
 
         const subHeading = (label, title) => para(
-            [run(`${fmt.fmtNum(label)} ${title}`, { sizePt: 16, bold: true, color: colors.ink })],
+            [run(`${fmt.fmtNum(label)} ${title}`, { sizePt: 11, bold: true, color: colors.ink })],
             { style: 'Heading2', keepNext: true, keepLines: true, spaceBefore: 160, spaceAfter: 80 }
         );
 
         const bodyPara = (runsOrStr, indent = true) => para(runsOrStr, {
             firstLine: indent ? 567 : 0, // 1 cm Thai academic paragraph indent
             spaceBefore: 0,
-            spaceAfter: 100,
-            line: 276,
-            runOpts: { sizePt: 16, color: colors.ink }
+            spaceAfter: 170,
+            line: 365,
+            lineRule: 'atLeast',
+            runOpts: { sizePt: 11, color: colors.ink }
         });
 
         const bulletPara = (runsOrStr) => para(
             Array.isArray(runsOrStr)
-                ? [run('•  ', { sizePt: 16, bold: true, color: colors.primary }), ...runsOrStr]
-                : [run('•  ', { sizePt: 16, bold: true, color: colors.primary }), run(runsOrStr, { sizePt: 16, color: colors.ink })],
-            { leftIndent: 480, hanging: 220, spaceBefore: 20, spaceAfter: 60, line: 270 }
+                ? [run('•  ', { sizePt: 11, bold: true, color: colors.primary }), ...runsOrStr]
+                : [run('•  ', { sizePt: 11, bold: true, color: colors.primary }), run(runsOrStr, { sizePt: 11, color: colors.ink })],
+            { leftIndent: 480, hanging: 220, spaceBefore: 20, spaceAfter: 90, line: 350, lineRule: 'atLeast' }
         );
 
         const tableCaption = (num, title) => para(
             [
-                run(`ตารางที่ ${fmt.fmtNum(num)} `, { sizePt: 15, bold: true, color: colors.ink }),
-                run(title, { sizePt: 15, color: colors.ink })
+                run(`ตารางที่ ${fmt.fmtNum(num)} `, { sizePt: 10.5, bold: true, color: colors.ink }),
+                run(title, { sizePt: 10.5, color: colors.ink })
             ],
             { keepNext: true, keepLines: true, spaceBefore: 160, spaceAfter: 70 }
         );
 
         const tableNote = (text) => para(
-            [run(text, { sizePt: 13.5, italic: true, color: colors.muted })],
+            [run(text, { sizePt: 9.5, italic: true, color: colors.muted })],
             { spaceBefore: 60, spaceAfter: 140, line: 252 }
         );
 
         const figureCaption = (num, title) => para(
             [
-                run(`ภาพที่ ${fmt.fmtNum(num)} `, { sizePt: 14.5, bold: true, color: colors.ink }),
-                run(title, { sizePt: 14.5, color: colors.ink })
+                run(`ภาพที่ ${fmt.fmtNum(num)} `, { sizePt: 10, bold: true, color: colors.ink }),
+                run(title, { sizePt: 10, color: colors.ink })
             ],
             { align: 'center', spaceBefore: 40, spaceAfter: 160 }
         );
@@ -1149,17 +1187,17 @@
             }
 
             bodyParts.push(para(
-                [run('รายงานผลการประเมินความพึงพอใจ', { sizePt: 20, bold: true, color: colors.primary })],
+                [run('รายงานผลการประเมินความพึงพอใจ', { sizePt: 14.5, bold: true, color: colors.primary })],
                 { align: 'center', spaceBefore: 60, spaceAfter: 40 }
             ));
             bodyParts.push(para(
-                [run('ACADEMIC SATISFACTION EVALUATION REPORT', { sizePt: 12, bold: true, color: colors.muted })],
+                [run('ACADEMIC SATISFACTION EVALUATION REPORT', { sizePt: 9.5, bold: true, color: colors.muted })],
                 { align: 'center', spaceBefore: 0, spaceAfter: 420 }
             ));
 
             // Title block framed with subtle top/bottom rules
             bodyParts.push(para(
-                [run(fmt.fmtNum(reportTitle), { sizePt: 24, bold: true, color: colors.ink })],
+                [run(fmt.fmtNum(reportTitle), { sizePt: 19, bold: true, color: colors.ink })],
                 {
                     style: 'Title',
                     align: 'center',
@@ -1172,7 +1210,7 @@
 
             if (reportDesc) {
                 bodyParts.push(para(
-                    [run(fmt.fmtNum(reportDesc), { sizePt: 16, color: colors.secondary })],
+                    [run(fmt.fmtNum(reportDesc), { sizePt: 11, color: colors.secondary })],
                     { align: 'center', spaceBefore: 0, spaceAfter: 280, line: 276 }
                 ));
             }
@@ -1193,8 +1231,8 @@
             if (author) metaRows.push(['ผู้จัดทำรายงาน', fmt.fmtNum(author)]);
 
             const metaRowsXml = metaRows.map(([k, v]) => tableRow(
-                tableCell(para([run(k, { sizePt: 15, bold: true, color: colors.primary })], { spaceAfter: 0 }), 3100, { shading: colors.surfaceTint, vAlign: 'top' })
-                + tableCell(para([run(`: ${v}`, { sizePt: 15, color: colors.ink })], { spaceAfter: 0 }), 5400, { shading: colors.surfaceTint, vAlign: 'top' })
+                tableCell(para([run(k, { sizePt: 10.5, bold: true, color: colors.primary })], { spaceAfter: 0 }), 3100, { shading: colors.surfaceTint, vAlign: 'top' })
+                + tableCell(para([run(`: ${v}`, { sizePt: 10.5, color: colors.ink })], { spaceAfter: 0 }), 5400, { shading: colors.surfaceTint, vAlign: 'top' })
             )).join('');
 
             bodyParts.push(buildTable([3100, 5400], metaRowsXml, {
@@ -1209,43 +1247,60 @@
             // Spacer & Organization footer on cover
             bodyParts.push(para('', { spaceBefore: 720, spaceAfter: 240, borderBottom: { sz: 6, space: 4, color: colors.rule } }));
             if (prefs.orgName) {
-                bodyParts.push(para([run(fmt.fmtNum(prefs.orgName), { sizePt: 18, bold: true, color: colors.ink })], { align: 'center', spaceBefore: 160, spaceAfter: 40 }));
+                bodyParts.push(para([run(fmt.fmtNum(prefs.orgName), { sizePt: 13, bold: true, color: colors.ink })], { align: 'center', spaceBefore: 160, spaceAfter: 40 }));
             }
             if (prefs.deptName) {
-                bodyParts.push(para([run(fmt.fmtNum(prefs.deptName), { sizePt: 16, color: colors.secondary })], { align: 'center', spaceBefore: 0, spaceAfter: 40 }));
+                bodyParts.push(para([run(fmt.fmtNum(prefs.deptName), { sizePt: 11, color: colors.secondary })], { align: 'center', spaceBefore: 0, spaceAfter: 40 }));
             }
             if (prefs.fiscalYear) {
-                bodyParts.push(para([run(`ประจำปี พ.ศ. ${fmt.fmtNum(prefs.fiscalYear)}`, { sizePt: 16, bold: true, color: colors.primary })], { align: 'center', spaceBefore: 20, spaceAfter: 120 }));
+                bodyParts.push(para([run(`ประจำปี พ.ศ. ${fmt.fmtNum(prefs.fiscalYear)}`, { sizePt: 11, bold: true, color: colors.primary })], { align: 'center', spaceBefore: 20, spaceAfter: 120 }));
             }
             bodyParts.push(para('', { spaceBefore: 100, spaceAfter: 0, borderBottom: { sz: 18, space: 2, color: colors.primary } }));
             bodyParts.push(pageBreakPara());
         } else {
-            // Compact inline header when cover page is disabled
-            if (logoRef) {
-                bodyParts.push(drawingParagraph(logoRef.rId, logoRef.docPrId, logoRef.width, logoRef.height, 2200, {
-                    align: 'left', maxHeightTwips: 1000, spaceBefore: 0, keepNext: true
-                }));
-            }
-            bodyParts.push(para(
-                [run(`รายงานผลการประเมินความพึงพอใจเชิงวิชาการ${prefs.orgName ? ` • ${fmt.fmtNum(prefs.orgName)}` : ''}`, { sizePt: 14, bold: true, color: colors.primary })],
-                { spaceBefore: 0, spaceAfter: 40, keepNext: true, borderTop: { sz: 18, space: 8, color: colors.primary } }
-            ));
-            bodyParts.push(para(
-                [run(fmt.fmtNum(reportTitle), { sizePt: 20, bold: true, color: colors.ink })],
-                { style: 'Title', spaceBefore: 0, spaceAfter: 60, keepNext: true }
-            ));
-            if (reportDesc) bodyParts.push(bodyPara(fmt.fmtNum(reportDesc), false));
+            const heading = para(
+                [run(`รายงานผลการประเมินความพึงพอใจเชิงวิชาการ${prefs.orgName ? ` • ${fmt.fmtNum(prefs.orgName)}` : ''}`, { sizePt: 9.5, bold: true, color: colors.primary })],
+                { spaceAfter: 57, keepNext: true }
+            );
+            const title = para(
+                [run(fmt.fmtNum(reportTitle), { sizePt: 14.5, bold: true, color: colors.ink })],
+                { style: 'Title', spaceAfter: 85, line: 392, lineRule: 'atLeast', keepNext: true }
+            );
+            const description = reportDesc ? para(
+                [run(fmt.fmtNum(reportDesc.replace(/[^\S\r\n]+/g, ' ')), { sizePt: 11, color: colors.ink })],
+                { spaceAfter: 113, line: 356, lineRule: 'atLeast' }
+            ) : '';
             const metaLines = [
-                `กลุ่มตัวอย่าง (N) = ${fmt.fmtInt(totalResponses)} คน`,
-                `ระยะเวลาเก็บข้อมูล ${collectionPeriodText}`,
-                `วันที่จัดทำรายงาน ${reportDateText}`,
+                `กลุ่มตัวอย่าง (N) = ${fmt.fmtInt(totalResponses)} คน\u2003\u2002ระยะเวลาเก็บข้อมูล: ${collectionPeriodText}`,
+                `วันที่จัดทำรายงาน: ${reportDateText}`,
                 author && `ผู้จัดทำรายงาน ${fmt.fmtNum(author)}`,
                 documentCode && `รหัสเอกสาร ${fmt.fmtNum(documentCode)}`
             ].filter(Boolean);
-            bodyParts.push(para(
-                [run(metaLines.join('\n'), { sizePt: 13.5, color: colors.muted })],
-                { spaceBefore: 0, spaceAfter: 180, borderBottom: { sz: 10, space: 6, color: colors.ruleStrong } }
-            ));
+            const metadata = metaLines.map((line, i) => para(
+                [run(line, { sizePt: 9.5, color: colors.muted })],
+                { spaceAfter: i === metaLines.length - 1 ? 0 : 70, line: 300, lineRule: 'atLeast' }
+            )).join('');
+
+            // Keep the mark in a separate column so the headline remains editable beside it.
+            const widths = [];
+            let cells = '';
+            let textWidth = CONTENT_W;
+            if (logoRef) {
+                const logoWidth = Math.min(1587, Math.max(1, Math.round(1020 * logoRef.width / logoRef.height)), logoRef.width * 15);
+                const logoColumn = logoWidth + 340; // 6 mm gap before the headline.
+                const logo = drawingParagraph(logoRef.rId, logoRef.docPrId, logoRef.width, logoRef.height, logoWidth, {
+                    align: 'left', spaceBefore: 0, spaceAfter: 0, name: logoRef.name
+                });
+                widths.push(logoColumn);
+                cells = tableCell(logo, logoColumn, { vAlign: 'center' });
+                textWidth -= logoColumn;
+            }
+            widths.push(textWidth);
+            cells += tableCell(heading + title + description + metadata, textWidth, { vAlign: 'top' });
+            bodyParts.push(buildTable(widths, tableRow(cells, { allowSplit: true }), {
+                topSz: 24, bottomSz: 10, insideHSz: 0, topColor: colors.primary, strongColor: colors.ruleStrong,
+                padV: 283, padBottom: 255, padH: 0
+            }));
         }
 
         // =====================================================
@@ -1261,8 +1316,8 @@
             // Objective Callout Box
             const objTableXml = tableRow(
                 tableCell(
-                    para([run('วัตถุประสงค์ของการประเมิน', { sizePt: 15, bold: true, color: colors.primary })], { spaceAfter: 40 })
-                    + para([run(fmt.fmtNum(customObjective || defaultObjective), { sizePt: 15.5, color: colors.ink })], { spaceAfter: 0, line: 270 }),
+                    para([run('วัตถุประสงค์ของการประเมิน', { sizePt: 10.5, bold: true, color: colors.primary })], { spaceAfter: 65, keepNext: true })
+                    + para([run(fmt.fmtNum(customObjective || defaultObjective), { sizePt: 11, color: colors.ink })], { spaceAfter: 0, line: 350, lineRule: 'atLeast' }),
                     CONTENT_W,
                     { shading: colors.surfaceTint }
                 ), { allowSplit: true }
@@ -1272,14 +1327,17 @@
                 boxLeftSz: 24,
                 boxLeftColor: colors.primary,
                 ruleColor: colors.rule,
-                padV: 90,
-                padH: 140
+                padV: 155,
+                padH: 255
             }));
-            bodyParts.push(para('', { spaceBefore: 0, spaceAfter: 80 }));
+            bodyParts.push(para('', { spaceBefore: 0, spaceAfter: 0, line: 225, lineRule: 'exact' }));
 
-            // 4-Column KPI Table
+            // Separate the four summary cards with the same spacing used in the preview.
             const alphaLabel = interpretCronbach(academic.cronbach_alpha);
-            const kpiCols = [2367, 2367, 2367, 2367];
+            const cardGap = 170;
+            const cardWidth = Math.floor((CONTENT_W - cardGap * 3) / 4);
+            const lastCardWidth = CONTENT_W - (cardWidth + cardGap) * 3;
+            const cardGrid = [cardWidth, cardGap, cardWidth, cardGap, cardWidth, cardGap, lastCardWidth];
             const kpis = [
                 {
                     label: 'กลุ่มตัวอย่าง (N)',
@@ -1297,31 +1355,30 @@
                     sub: ratedQuestions.length > 0 ? `ร้อยละ ${fmt.fmtDec(meanPercent, 2)} (ระดับ ${fmt.fmtNum('4–5')}: ${fmt.fmtDec(top2Percent, 1)}%)` : '-'
                 },
                 {
-                    label: alphaLabel ? "ค่าความเชื่อมั่น (α)" : 'ช่วงค่าเฉลี่ยรายข้อ',
+                    label: alphaLabel ? "ค่าความเชื่อมั่น (Cronbach's α)" : 'ช่วงค่าเฉลี่ยรายข้อ',
                     val: alphaLabel ? fmt.fmtDec(academic.cronbach_alpha, 3) : (highestItem && lowestItem ? `${fmt.fmtDec(lowestItem.avg_rating, 2)}–${fmt.fmtDec(highestItem.avg_rating, 2)}` : '-'),
                     sub: alphaLabel ? alphaLabel : `${fmt.fmtInt(ratedQuestions.length)} ข้อคำถามประเมิน`
                 }
             ];
 
-            const kpiRowXml = tableRow(
+            const cardBorder = { sz: 6, color: colors.rule };
+            const cardGapCell = tableCell('<w:p/>', cardGap);
+            bodyParts.push(buildTable(cardGrid, tableRow(
                 kpis.map((k, i) => tableCell(
-                    para([run(k.label, { sizePt: 13, bold: true, color: colors.muted })], { align: 'center', spaceAfter: 20 })
-                    + para([run(k.val, { sizePt: 18, bold: true, color: colors.primary })], { align: 'center', spaceAfter: 20 })
-                    + para([run(k.sub, { sizePt: 12.5, color: colors.secondary })], { align: 'center', spaceAfter: 0 }),
-                    kpiCols[i],
-                    { shading: colors.surfaceTint, vAlign: 'center' }
-                )).join('')
-            );
-            bodyParts.push(buildTable(kpiCols, kpiRowXml, {
-                boxBorders: true,
-                boxTopSz: 16,
-                boxTopColor: colors.primary,
-                boxInsideV: true,
-                ruleColor: colors.rule,
-                padV: 85,
-                padH: 70
+                    para([run(k.label, { sizePt: 9, bold: true, color: colors.muted })], { align: 'center', spaceAfter: 55 })
+                    + para([run(k.val, { sizePt: 14, bold: true, color: colors.primary })], { align: 'center', spaceAfter: 40 })
+                    + para([run(k.sub, { sizePt: 8.5, color: colors.secondary })], { align: 'center', spaceAfter: 0 }),
+                    i === kpis.length - 1 ? lastCardWidth : cardWidth,
+                    {
+                        topBorder: { sz: 16, color: colors.primary },
+                        leftBorder: cardBorder, bottomBorder: cardBorder, rightBorder: cardBorder,
+                        shading: colors.surfaceTint, vAlign: 'center'
+                    }
+                )).join(cardGapCell)
+            ), {
+                borderless: true, padV: 140, padH: 80
             }));
-            bodyParts.push(para('', { spaceBefore: 0, spaceAfter: 80 }));
+            bodyParts.push(para('', { spaceBefore: 0, spaceAfter: 0, line: 245, lineRule: 'exact' }));
 
             // Executive Narrative
             const demoHighlights = (prefs.showDemographics ? demoList.slice(0, 3) : []).map(dq => {
@@ -1333,39 +1390,39 @@
             }).filter(Boolean);
 
             bodyParts.push(bodyPara([
-                run('การประเมินความพึงพอใจเรื่อง ', { sizePt: 16, color: colors.ink }),
-                run(`“${fmt.fmtNum(reportTitle)}”`, { sizePt: 16, bold: true, color: colors.ink }),
-                run(' ได้ดำเนินการเก็บรวบรวมข้อมูลจากกลุ่มผู้ตอบแบบประเมินทั้งสิ้นจำนวน ', { sizePt: 16, color: colors.ink }),
-                run(`${fmt.fmtInt(totalResponses)} คน`, { sizePt: 16, bold: true, color: colors.ink }),
-                run(` ${collectionPeriodText}`, { sizePt: 16, color: colors.ink }),
-                ...(demoHighlights.length > 0 ? [run(` โดยลักษณะข้อมูลพื้นฐานของกลุ่มตัวอย่างพบว่า ${fmt.fmtNum(demoHighlights.join(' • '))}`, { sizePt: 16, color: colors.ink })] : [])
+                run('การประเมินความพึงพอใจเรื่อง ', { sizePt: 11, color: colors.ink }),
+                run(`“${fmt.fmtNum(reportTitle)}”`, { sizePt: 11, bold: true, color: colors.ink }),
+                run(' ได้ดำเนินการเก็บรวบรวมข้อมูลจากกลุ่มผู้ตอบแบบประเมินทั้งสิ้นจำนวน ', { sizePt: 11, color: colors.ink }),
+                run(`${fmt.fmtInt(totalResponses)} คน`, { sizePt: 11, bold: true, color: colors.ink }),
+                run(` ${collectionPeriodText}`, { sizePt: 11, color: colors.ink }),
+                ...(demoHighlights.length > 0 ? [run(` โดยลักษณะข้อมูลพื้นฐานของกลุ่มตัวอย่างพบว่า ${fmt.fmtNum(demoHighlights.join(' • '))}`, { sizePt: 11, color: colors.ink })] : [])
             ]));
 
             if (ratedQuestions.length > 0) {
                 const pRuns = [
-                    run('ผลการวิเคราะห์ข้อมูลทางสถิติแสดงให้เห็นว่า ผู้ตอบแบบประเมินมีความพึงพอใจในภาพรวมอยู่ในระดับ ', { sizePt: 16, color: colors.ink }),
-                    run(`“${overallLevel.label}”`, { sizePt: 16, bold: true, color: colors.ink }),
-                    run(' โดยมีค่าเฉลี่ย (x̄) เท่ากับ ', { sizePt: 16, color: colors.ink }),
-                    run(fmt.fmtDec(overallMean, 2), { sizePt: 16, bold: true, color: colors.ink }),
-                    run(' ส่วนเบี่ยงเบนมาตรฐาน (S.D.) เท่ากับ ', { sizePt: 16, color: colors.ink }),
-                    run(fmt.fmtDec(overallSd, 2), { sizePt: 16, bold: true, color: colors.ink }),
-                    run(' คิดเป็นร้อยละ ', { sizePt: 16, color: colors.ink }),
-                    run(fmt.fmtDec(meanPercent, 2), { sizePt: 16, bold: true, color: colors.ink }),
-                    run(` ของคะแนนเต็ม และมีสัดส่วนการให้คะแนนในระดับมากถึงมากที่สุด (${fmt.fmtNum('4–5')} คะแนน) สูงถึงร้อยละ `, { sizePt: 16, color: colors.ink }),
-                    run(fmt.fmtDec(top2Percent, 2), { sizePt: 16, bold: true, color: colors.ink })
+                    run('ผลการวิเคราะห์ข้อมูลทางสถิติแสดงให้เห็นว่า ผู้ตอบแบบประเมินมีความพึงพอใจในภาพรวมอยู่ในระดับ ', { sizePt: 11, color: colors.ink }),
+                    run(`“${overallLevel.label}”`, { sizePt: 11, bold: true, color: colors.ink }),
+                    run(' โดยมีค่าเฉลี่ย (x̄) เท่ากับ ', { sizePt: 11, color: colors.ink }),
+                    run(fmt.fmtDec(overallMean, 2), { sizePt: 11, bold: true, color: colors.ink }),
+                    run(' ส่วนเบี่ยงเบนมาตรฐาน (S.D.) เท่ากับ ', { sizePt: 11, color: colors.ink }),
+                    run(fmt.fmtDec(overallSd, 2), { sizePt: 11, bold: true, color: colors.ink }),
+                    run(' คิดเป็นร้อยละ ', { sizePt: 11, color: colors.ink }),
+                    run(fmt.fmtDec(meanPercent, 2), { sizePt: 11, bold: true, color: colors.ink }),
+                    run(` ของคะแนนเต็ม และมีสัดส่วนการให้คะแนนในระดับมากถึงมากที่สุด (${fmt.fmtNum('4–5')} คะแนน) สูงถึงร้อยละ `, { sizePt: 11, color: colors.ink }),
+                    run(fmt.fmtDec(top2Percent, 2), { sizePt: 11, bold: true, color: colors.ink })
                 ];
                 if (highestItem) {
                     pRuns.push(
-                        run(' ทั้งนี้ ประเด็นที่มีค่าเฉลี่ยความพึงพอใจสูงสุด ได้แก่ ', { sizePt: 16, color: colors.ink }),
-                        run(`“${fmt.fmtNum(highestItem.question_text)}”`, { sizePt: 16, italic: true, color: colors.ink }),
-                        run(` (x̄ = ${fmt.fmtDec(highestItem.avg_rating, 2)}, S.D. = ${fmt.fmtDec(highestItem.std_dev, 2)})`, { sizePt: 16, color: colors.ink })
+                        run(' ทั้งนี้ ประเด็นที่มีค่าเฉลี่ยความพึงพอใจสูงสุด ได้แก่ ', { sizePt: 11, color: colors.ink }),
+                        run(`“${fmt.fmtNum(highestItem.question_text)}”`, { sizePt: 11, italic: true, color: colors.ink }),
+                        run(` (x̄ = ${fmt.fmtDec(highestItem.avg_rating, 2)}, S.D. = ${fmt.fmtDec(highestItem.std_dev, 2)})`, { sizePt: 11, color: colors.ink })
                     );
                 }
                 if (lowestItem && highestItem && lowestItem.id !== highestItem.id) {
                     pRuns.push(
-                        run(' ขณะที่ประเด็นที่มีค่าเฉลี่ยต่ำสุดเมื่อเทียบกับข้ออื่น ได้แก่ ', { sizePt: 16, color: colors.ink }),
-                        run(`“${fmt.fmtNum(lowestItem.question_text)}”`, { sizePt: 16, italic: true, color: colors.ink }),
-                        run(` (x̄ = ${fmt.fmtDec(lowestItem.avg_rating, 2)}, S.D. = ${fmt.fmtDec(lowestItem.std_dev, 2)})`, { sizePt: 16, color: colors.ink })
+                        run(' ขณะที่ประเด็นที่มีค่าเฉลี่ยต่ำสุดเมื่อเทียบกับข้ออื่น ได้แก่ ', { sizePt: 11, color: colors.ink }),
+                        run(`“${fmt.fmtNum(lowestItem.question_text)}”`, { sizePt: 11, italic: true, color: colors.ink }),
+                        run(` (x̄ = ${fmt.fmtDec(lowestItem.avg_rating, 2)}, S.D. = ${fmt.fmtDec(lowestItem.std_dev, 2)})`, { sizePt: 11, color: colors.ink })
                     );
                 }
                 bodyParts.push(bodyPara(pRuns));
@@ -1395,8 +1452,8 @@
                         desc = `คำถามปลายเปิด (Open-ended Questions) จำนวน ${fmt.fmtInt(sec.text_count)} ข้อ`;
                     }
                     bodyParts.push(bulletPara([
-                        run(fmt.fmtNum(sec.title || `ตอนที่ ${idx + 1}`), { sizePt: 16, bold: true, color: colors.ink }),
-                        run(` — ${desc}`, { sizePt: 16, color: colors.ink })
+                        run(fmt.fmtNum(sec.title || `ตอนที่ ${idx + 1}`), { sizePt: 11, bold: true, color: colors.ink }),
+                        run(` — ${desc}`, { sizePt: 11, color: colors.ink })
                     ]));
                 });
             } else {
@@ -1404,7 +1461,8 @@
             }
 
             if (alphaLabel) {
-                const relCols = [3156, 3156, 3156];
+                const relWidth = Math.floor(CONTENT_W / 3);
+                const relCols = [relWidth, relWidth, CONTENT_W - relWidth * 2];
                 const relItems = [
                     { l: "ค่าสัมประสิทธิ์แอลฟาของครอนบาค (Cronbach's α)", v: `α = ${fmt.fmtDec(academic.cronbach_alpha, 3)}` },
                     { l: 'จำนวนข้อคำถามและชุดข้อมูลสมบูรณ์', v: `k = ${fmt.fmtInt(academic.cronbach_k)} ข้อ (n = ${fmt.fmtInt(academic.cronbach_n)} ชุด)` },
@@ -1413,8 +1471,8 @@
                 bodyParts.push(para('', { spaceBefore: 0, spaceAfter: 40 }));
                 bodyParts.push(buildTable(relCols, tableRow(
                     relItems.map((it, i) => tableCell(
-                        para([run(it.l, { sizePt: 13, color: colors.muted })], { spaceAfter: 20 })
-                        + para([run(it.v, { sizePt: 15, bold: true, color: colors.ink })], { spaceAfter: 0 }),
+                        para([run(it.l, { sizePt: 9, color: colors.muted })], { spaceAfter: 20 })
+                        + para([run(it.v, { sizePt: 10.5, bold: true, color: colors.ink })], { spaceAfter: 0 }),
                         relCols[i],
                         { shading: colors.surfaceTint }
                     )).join('')
@@ -1431,15 +1489,15 @@
             const critWidths = [2400, 2200, CONTENT_W - 4600];
             const critRows = [
                 tableRow(
-                    tableCell(para([run('ช่วงคะแนนเฉลี่ย (x̄)', { sizePt: 15, bold: true, color: colors.ink })], { align: 'center', spaceAfter: 0 }), critWidths[0], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
-                    + tableCell(para([run('ระดับความพึงพอใจ', { sizePt: 15, bold: true, color: colors.ink })], { align: 'center', spaceAfter: 0 }), critWidths[1], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
-                    + tableCell(para([run('ความหมายในการแปลผล', { sizePt: 15, bold: true, color: colors.ink })], { spaceAfter: 0 }), critWidths[2], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } }),
+                    tableCell(para([run('ช่วงคะแนนเฉลี่ย (x̄)', { sizePt: 10.5, bold: true, color: colors.ink })], { align: 'center', spaceAfter: 0 }), critWidths[0], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
+                    + tableCell(para([run('ระดับความพึงพอใจ', { sizePt: 10.5, bold: true, color: colors.ink })], { align: 'center', spaceAfter: 0 }), critWidths[1], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
+                    + tableCell(para([run('ความหมายในการแปลผล', { sizePt: 10.5, bold: true, color: colors.ink })], { spaceAfter: 0 }), critWidths[2], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } }),
                     { isHeader: true }
                 ),
                 ...rubric.levels.map(lvl => tableRow(
-                    tableCell(para([run(fmt.fmtNum(lvl.range), { sizePt: 14.5, bold: true, color: colors.ink })], { align: 'center', spaceAfter: 0 }), critWidths[0])
-                    + tableCell(para([run(lvl.label, { sizePt: 14.5, bold: true, color: levelColor(lvl) })], { align: 'center', spaceAfter: 0 }), critWidths[1])
-                    + tableCell(para([run(lvl.desc, { sizePt: 14.5, color: colors.ink })], { spaceAfter: 0 }), critWidths[2])
+                    tableCell(para([run(fmt.fmtNum(lvl.range), { sizePt: 10, bold: true, color: colors.ink })], { align: 'center', spaceAfter: 0 }), critWidths[0])
+                    + tableCell(para([run(lvl.label, { sizePt: 10, bold: true, color: levelColor(lvl) })], { align: 'center', spaceAfter: 0 }), critWidths[1])
+                    + tableCell(para([run(lvl.desc, { sizePt: 10, color: colors.ink })], { spaceAfter: 0 }), critWidths[2])
                 ))
             ].join('');
             bodyParts.push(buildTable(critWidths, critRows, { strongColor: colors.ruleStrong, ruleColor: colors.rule, padV: 60, padH: 90 }));
@@ -1459,9 +1517,9 @@
 
             const demoWidths = [CONTENT_W - 3400, 1700, 1700];
             demoRows.push(tableRow(
-                tableCell(para([run('ข้อมูลทั่วไป / รายการ', { sizePt: 15, bold: true, color: colors.ink })], { spaceAfter: 0 }), demoWidths[0], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
-                + tableCell(para([run('จำนวน (คน)', { sizePt: 15, bold: true, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[1], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
-                + tableCell(para([run('ร้อยละ (%)', { sizePt: 15, bold: true, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[2], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } }),
+                tableCell(para([run('ข้อมูลทั่วไป / รายการ', { sizePt: 10.5, bold: true, color: colors.ink })], { spaceAfter: 0 }), demoWidths[0], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
+                + tableCell(para([run('จำนวน (คน)', { sizePt: 10.5, bold: true, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[1], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
+                + tableCell(para([run('ร้อยละ (%)', { sizePt: 10.5, bold: true, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[2], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } }),
                 { isHeader: true }
             ));
 
@@ -1482,8 +1540,8 @@
                 demoRows.push(tableRow(
                     tableCell(
                         para([
-                            run(fmt.fmtNum(`${qIdx + 1}. ${dq.question_text}`), { sizePt: 14.5, bold: true, color: colors.primary }),
-                            ...(dq.question_type === 'checkbox' ? [run(' (เลือกตอบได้มากกว่า 1 ข้อ)', { sizePt: 13, color: colors.muted })] : [])
+                            run(fmt.fmtNum(`${qIdx + 1}. ${dq.question_text}`), { sizePt: 10, bold: true, color: colors.primary }),
+                            ...(dq.question_type === 'checkbox' ? [run(' (เลือกตอบได้มากกว่า 1 ข้อ)', { sizePt: 9, color: colors.muted })] : [])
                         ], { keepNext: true, spaceAfter: 0 }),
                         CONTENT_W,
                         { colSpan: 3, shading: colors.surfaceTint }
@@ -1492,24 +1550,24 @@
 
                 if (ordered.length === 0) {
                     demoRows.push(tableRow(
-                        tableCell(para([run('ไม่มีข้อมูลคำตอบ', { sizePt: 14.5, color: colors.muted })], { leftIndent: 320, spaceAfter: 0 }), demoWidths[0])
-                        + tableCell(para([run(fmt.fmtInt(0), { sizePt: 14.5 })], { align: 'right', spaceAfter: 0 }), demoWidths[1])
-                        + tableCell(para([run(fmt.fmtDec(0, 2), { sizePt: 14.5 })], { align: 'right', spaceAfter: 0 }), demoWidths[2])
+                        tableCell(para([run('ไม่มีข้อมูลคำตอบ', { sizePt: 10, color: colors.muted })], { leftIndent: 320, spaceAfter: 0 }), demoWidths[0])
+                        + tableCell(para([run(fmt.fmtInt(0), { sizePt: 10 })], { align: 'right', spaceAfter: 0 }), demoWidths[1])
+                        + tableCell(para([run(fmt.fmtDec(0, 2), { sizePt: 10 })], { align: 'right', spaceAfter: 0 }), demoWidths[2])
                     ));
                 } else {
                     ordered.forEach(item => {
                         const c = Number(item.count || 0);
                         const pct = denom > 0 ? (c / denom) * 100 : 0;
                         demoRows.push(tableRow(
-                            tableCell(para([run(fmt.fmtNum(item.label), { sizePt: 14.5, color: colors.ink })], { leftIndent: 320, spaceAfter: 0 }), demoWidths[0])
-                            + tableCell(para([run(fmt.fmtInt(c), { sizePt: 14.5, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[1])
-                            + tableCell(para([run(fmt.fmtDec(pct, 2), { sizePt: 14.5, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[2])
+                            tableCell(para([run(fmt.fmtNum(item.label), { sizePt: 10, color: colors.ink })], { leftIndent: 320, spaceAfter: 0 }), demoWidths[0])
+                            + tableCell(para([run(fmt.fmtInt(c), { sizePt: 10, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[1])
+                            + tableCell(para([run(fmt.fmtDec(pct, 2), { sizePt: 10, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[2])
                         ));
                     });
                     demoRows.push(tableRow(
-                        tableCell(para([run(`รวม (${dq.question_type === 'checkbox' ? `ผู้ตอบ ${fmt.fmtInt(denom)} คน` : 'ทั้งหมด'})`, { sizePt: 14.5, bold: true, color: colors.ink })], { leftIndent: 320, spaceAfter: 0 }), demoWidths[0], { shading: colors.surfaceTint, topBorder: { sz: 6, color: colors.ruleStrong }, bottomBorder: { sz: 6, color: colors.ruleStrong } })
-                        + tableCell(para([run(fmt.fmtInt(dq.question_type === 'checkbox' ? denom : sumCounts), { sizePt: 14.5, bold: true, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[1], { shading: colors.surfaceTint, topBorder: { sz: 6, color: colors.ruleStrong }, bottomBorder: { sz: 6, color: colors.ruleStrong } })
-                        + tableCell(para([run(dq.question_type === 'checkbox' ? '-' : fmt.fmtDec(denom > 0 ? 100 : 0, 2), { sizePt: 14.5, bold: true, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[2], { shading: colors.surfaceTint, topBorder: { sz: 6, color: colors.ruleStrong }, bottomBorder: { sz: 6, color: colors.ruleStrong } })
+                        tableCell(para([run(`รวม (${dq.question_type === 'checkbox' ? `ผู้ตอบ ${fmt.fmtInt(denom)} คน` : 'ทั้งหมด'})`, { sizePt: 10, bold: true, color: colors.ink })], { leftIndent: 320, spaceAfter: 0 }), demoWidths[0], { shading: colors.surfaceTint, topBorder: { sz: 6, color: colors.ruleStrong }, bottomBorder: { sz: 6, color: colors.ruleStrong } })
+                        + tableCell(para([run(fmt.fmtInt(dq.question_type === 'checkbox' ? denom : sumCounts), { sizePt: 10, bold: true, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[1], { shading: colors.surfaceTint, topBorder: { sz: 6, color: colors.ruleStrong }, bottomBorder: { sz: 6, color: colors.ruleStrong } })
+                        + tableCell(para([run(dq.question_type === 'checkbox' ? '-' : fmt.fmtDec(denom > 0 ? 100 : 0, 2), { sizePt: 10, bold: true, color: colors.ink })], { align: 'right', spaceAfter: 0 }), demoWidths[2], { shading: colors.surfaceTint, topBorder: { sz: 6, color: colors.ruleStrong }, bottomBorder: { sz: 6, color: colors.ruleStrong } })
                     ));
                 }
 
@@ -1578,35 +1636,35 @@
                 const aspW = [780, CONTENT_W - 4460, 920, 920, 1240, 600];
                 const aspRows = [
                     tableRow(
-                        tableCell(para([run('ด้านที่', { sizePt: 14.5, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[0], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run('ประเด็น / ด้านการประเมิน', { sizePt: 14.5, bold: true })], { spaceAfter: 0 }), aspW[1], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run('x̄', { sizePt: 14.5, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[2], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run('S.D.', { sizePt: 14.5, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[3], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run('ระดับความพึงพอใจ', { sizePt: 14.5, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[4], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run('อันดับ', { sizePt: 14.5, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[5], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } }),
+                        tableCell(para([run('ด้านที่', { sizePt: 10, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[0], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run('ประเด็น / ด้านการประเมิน', { sizePt: 10, bold: true })], { spaceAfter: 0 }), aspW[1], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run('x̄', { sizePt: 10, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[2], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run('S.D.', { sizePt: 10, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[3], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run('ระดับความพึงพอใจ', { sizePt: 10, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[4], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run('อันดับ', { sizePt: 10, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[5], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } }),
                         { isHeader: true }
                     ),
                     ...ratingSections.map((sec, idx) => {
                         const lvl = interpretScore(sec.avg_rating, prefs.rubric);
                         return tableRow(
-                            tableCell(para([run(fmt.fmtNum(idx + 1), { sizePt: 14.5 })], { align: 'center', spaceAfter: 0 }), aspW[0])
+                            tableCell(para([run(fmt.fmtNum(idx + 1), { sizePt: 10 })], { align: 'center', spaceAfter: 0 }), aspW[0])
                             + tableCell(para([
-                                run(fmt.fmtNum(sec.section_title), { sizePt: 14.5 }),
-                                run(` (${fmt.fmtInt(sec.item_count)} ข้อ)`, { sizePt: 13.5, color: colors.muted })
+                                run(fmt.fmtNum(sec.section_title), { sizePt: 10 }),
+                                run(` (${fmt.fmtInt(sec.item_count)} ข้อ)`, { sizePt: 9.5, color: colors.muted })
                             ], { spaceAfter: 0 }), aspW[1])
-                            + tableCell(para([run(fmt.fmtDec(sec.avg_rating, 2), { sizePt: 14.5, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[2])
-                            + tableCell(para([run(fmt.fmtDec(sec.std_dev, 2), { sizePt: 14.5 })], { align: 'right', spaceAfter: 0 }), aspW[3])
-                            + tableCell(para([run(lvl.label, { sizePt: 14.5, bold: true, color: levelColor(lvl) })], { align: 'center', spaceAfter: 0 }), aspW[4])
-                            + tableCell(para([run(fmt.fmtNum(secRankMap.get(sec.section_id) || '-'), { sizePt: 14.5 })], { align: 'center', spaceAfter: 0 }), aspW[5])
+                            + tableCell(para([run(fmt.fmtDec(sec.avg_rating, 2), { sizePt: 10, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[2])
+                            + tableCell(para([run(fmt.fmtDec(sec.std_dev, 2), { sizePt: 10 })], { align: 'right', spaceAfter: 0 }), aspW[3])
+                            + tableCell(para([run(lvl.label, { sizePt: 10, bold: true, color: levelColor(lvl) })], { align: 'center', spaceAfter: 0 }), aspW[4])
+                            + tableCell(para([run(fmt.fmtNum(secRankMap.get(sec.section_id) || '-'), { sizePt: 10 })], { align: 'center', spaceAfter: 0 }), aspW[5])
                         );
                     }),
                     tableRow(
-                        tableCell(para([run('-', { sizePt: 14.5, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[0], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run('รวมภาพรวมทั้งหมด', { sizePt: 14.5, bold: true })], { spaceAfter: 0 }), aspW[1], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run(fmt.fmtDec(overallMean, 2), { sizePt: 14.5, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[2], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run(fmt.fmtDec(overallSd, 2), { sizePt: 14.5, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[3], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run(overallLevel.label, { sizePt: 14.5, bold: true, color: levelColor(overallLevel) })], { align: 'center', spaceAfter: 0 }), aspW[4], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
-                        + tableCell(para([run('-', { sizePt: 14.5, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[5], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
+                        tableCell(para([run('-', { sizePt: 10, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[0], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run('รวมภาพรวมทั้งหมด', { sizePt: 10, bold: true })], { spaceAfter: 0 }), aspW[1], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run(fmt.fmtDec(overallMean, 2), { sizePt: 10, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[2], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run(fmt.fmtDec(overallSd, 2), { sizePt: 10, bold: true })], { align: 'right', spaceAfter: 0 }), aspW[3], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run(overallLevel.label, { sizePt: 10, bold: true, color: levelColor(overallLevel) })], { align: 'center', spaceAfter: 0 }), aspW[4], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
+                        + tableCell(para([run('-', { sizePt: 10, bold: true })], { align: 'center', spaceAfter: 0 }), aspW[5], { shading: colors.primarySoft, topBorder: { sz: 8, color: colors.ruleStrong } })
                     )
                 ].join('');
 
@@ -1623,7 +1681,7 @@
                     ? [480, 3968, 720, 720, 780, 540, 820, 960, 480] // sum = 9468
                     : [620, 5268, 860, 860, 1260, 600];               // sum = 9468
                 const totalCols = finalDetW.length;
-                const fontSz = extra ? 13.5 : 14.5;
+                const fontSz = extra ? 9.5 : 10;
 
                 const headerCells = [
                     tableCell(para([run('ข้อ', { sizePt: fontSz, bold: true })], { align: 'center', spaceAfter: 0 }), finalDetW[0], { shading: colors.primarySoft, bottomBorder: { sz: 8, color: colors.ruleStrong } }),
@@ -1720,9 +1778,9 @@
 
             // Narrative below satisfaction table
             bodyParts.push(bodyPara([
-                run('จากผลการวิเคราะห์ดังกล่าวพบว่า ผู้ตอบแบบประเมินมีความพึงพอใจโดยภาพรวมอยู่ในระดับ ', { sizePt: 16 }),
-                run(`“${overallLevel.label}”`, { sizePt: 16, bold: true }),
-                run(` (x̄ = ${fmt.fmtDec(overallMean, 2)}, S.D. = ${fmt.fmtDec(overallSd, 2)}) โดยประเด็นที่ได้รับคะแนนความพึงพอใจเฉลี่ยสูงสุด ${fmt.fmtNum(top3Items.length)} ลำดับแรก ได้แก่`, { sizePt: 16 })
+                run('จากผลการวิเคราะห์ดังกล่าวพบว่า ผู้ตอบแบบประเมินมีความพึงพอใจโดยภาพรวมอยู่ในระดับ ', { sizePt: 11 }),
+                run(`“${overallLevel.label}”`, { sizePt: 11, bold: true }),
+                run(` (x̄ = ${fmt.fmtDec(overallMean, 2)}, S.D. = ${fmt.fmtDec(overallSd, 2)}) โดยประเด็นที่ได้รับคะแนนความพึงพอใจเฉลี่ยสูงสุด ${fmt.fmtNum(top3Items.length)} ลำดับแรก ได้แก่`, { sizePt: 11 })
             ]));
 
             top3Items.forEach((q, idx) => {
@@ -1784,8 +1842,8 @@
                         list.forEach((val, cIdx) => {
                             bodyParts.push(para(
                                 [
-                                    run(`${fmt.fmtNum(cIdx + 1)}.  `, { sizePt: 15.5, bold: true, color: colors.primary }),
-                                    run(val, { sizePt: 15.5, color: colors.ink })
+                                    run(`${fmt.fmtNum(cIdx + 1)}.  `, { sizePt: 11, bold: true, color: colors.primary }),
+                                    run(val, { sizePt: 11, color: colors.ink })
                                 ],
                                 { leftIndent: 480, hanging: 260, spaceBefore: 15, spaceAfter: 50, line: 268 }
                             ));
@@ -1816,34 +1874,34 @@
             bodyParts.push(sectionHeading(sIdx, 'สรุปผล อภิปรายผล และข้อเสนอแนะเพื่อการพัฒนา'));
             bodyParts.push(subHeading(`${sIdx}.1`, 'สรุปสาระสำคัญจากผลการประเมิน'));
 
-            const overview = [run('ภาพรวมการประเมิน ', { sizePt: 16, bold: true }),
-                run(`ผู้ตอบแบบประเมินจำนวน ${fmt.fmtInt(totalResponses)} คน `, { sizePt: 16 })];
+            const overview = [run('ภาพรวมการประเมิน ', { sizePt: 11, bold: true }),
+                run(`ผู้ตอบแบบประเมินจำนวน ${fmt.fmtInt(totalResponses)} คน `, { sizePt: 11 })];
             if (ratedQuestions.length > 0) {
                 overview.push(
-                    run('มีความพึงพอใจโดยรวมในระดับ ', { sizePt: 16 }),
-                    run(overallLevel.label, { sizePt: 16, bold: true }),
-                    run(` (x̄ = ${fmt.fmtDec(overallMean, 2)}, S.D. = ${fmt.fmtDec(overallSd, 2)} หรือร้อยละ ${fmt.fmtDec(meanPercent, 2)})${distText ? ` เมื่อจำแนกรายข้อพบว่ามีประเด็นที่อยู่ใน${distText}` : ''}`, { sizePt: 16 })
+                    run('มีความพึงพอใจโดยรวมในระดับ ', { sizePt: 11 }),
+                    run(overallLevel.label, { sizePt: 11, bold: true }),
+                    run(` (x̄ = ${fmt.fmtDec(overallMean, 2)}, S.D. = ${fmt.fmtDec(overallSd, 2)} หรือร้อยละ ${fmt.fmtDec(meanPercent, 2)})${distText ? ` เมื่อจำแนกรายข้อพบว่ามีประเด็นที่อยู่ใน${distText}` : ''}`, { sizePt: 11 })
                 );
             } else {
-                overview.push(run('ไม่มีข้อมูลคะแนนความพึงพอใจสำหรับคำนวณค่าเฉลี่ย', { sizePt: 16 }));
+                overview.push(run('ไม่มีข้อมูลคะแนนความพึงพอใจสำหรับคำนวณค่าเฉลี่ย', { sizePt: 11 }));
             }
             bodyParts.push(bulletPara(overview));
 
             if (highestItem) {
                 bodyParts.push(bulletPara([
-                    run('จุดแข็งที่ควรธำรงรักษาและขยายผล: ', { sizePt: 16, bold: true }),
-                    run('ประเด็น ', { sizePt: 16 }),
-                    run(`“${fmt.fmtNum(highestItem.question_text)}”`, { sizePt: 16, italic: true }),
-                    run(` ได้รับการประเมินสูงที่สุด (x̄ = ${fmt.fmtDec(highestItem.avg_rating, 2)}, S.D. = ${fmt.fmtDec(highestItem.std_dev, 2)}) แสดงถึงประสิทธิภาพและคุณภาพการดำเนินงานที่ตอบสนองความคาดหวังของผู้เข้าร่วมได้เป็นอย่างดี`, { sizePt: 16 })
+                    run('จุดแข็งที่ควรธำรงรักษาและขยายผล: ', { sizePt: 11, bold: true }),
+                    run('ประเด็น ', { sizePt: 11 }),
+                    run(`“${fmt.fmtNum(highestItem.question_text)}”`, { sizePt: 11, italic: true }),
+                    run(` ได้รับการประเมินสูงที่สุด (x̄ = ${fmt.fmtDec(highestItem.avg_rating, 2)}, S.D. = ${fmt.fmtDec(highestItem.std_dev, 2)}) แสดงถึงประสิทธิภาพและคุณภาพการดำเนินงานที่ตอบสนองความคาดหวังของผู้เข้าร่วมได้เป็นอย่างดี`, { sizePt: 11 })
                 ]));
             }
 
             if (lowestItem && highestItem && lowestItem.id !== highestItem.id) {
                 bodyParts.push(bulletPara([
-                    run('ประเด็นที่ควรพัฒนาและปรับปรุงต่อยอด: ', { sizePt: 16, bold: true }),
-                    run('ประเด็น ', { sizePt: 16 }),
-                    run(`“${fmt.fmtNum(lowestItem.question_text)}”`, { sizePt: 16, italic: true }),
-                    run(` มีค่าเฉลี่ยต่ำที่สุดในชุดแบบประเมิน (x̄ = ${fmt.fmtDec(lowestItem.avg_rating, 2)}, S.D. = ${fmt.fmtDec(lowestItem.std_dev, 2)}) ควรนำมาทบทวนกระบวนการวางแผนและจัดสรรทรัพยากรให้เหมาะสมยิ่งขึ้นในการจัดกิจกรรมครั้งต่อไป`, { sizePt: 16 })
+                    run('ประเด็นที่ควรพัฒนาและปรับปรุงต่อยอด: ', { sizePt: 11, bold: true }),
+                    run('ประเด็น ', { sizePt: 11 }),
+                    run(`“${fmt.fmtNum(lowestItem.question_text)}”`, { sizePt: 11, italic: true }),
+                    run(` มีค่าเฉลี่ยต่ำที่สุดในชุดแบบประเมิน (x̄ = ${fmt.fmtDec(lowestItem.avg_rating, 2)}, S.D. = ${fmt.fmtDec(lowestItem.std_dev, 2)}) ควรนำมาทบทวนกระบวนการวางแผนและจัดสรรทรัพยากรให้เหมาะสมยิ่งขึ้นในการจัดกิจกรรมครั้งต่อไป`, { sizePt: 11 })
                 ]));
             }
 
@@ -1879,11 +1937,11 @@
             signWidths[colCount - 1] += CONTENT_W - cellW * colCount;
 
             const signCells = signers.map((s, idx) => tableCell(
-                para([run(fmt.fmtNum(s.role), { sizePt: 15.5, bold: true, color: colors.primary })], { align: 'center', keepNext: true, spaceAfter: 440 })
-                + para([run('ลงชื่อ .............................................', { sizePt: 15, color: colors.ink })], { align: 'center', keepNext: true, spaceAfter: 40 })
-                + para([run(`(${s.name ? fmt.fmtNum(s.name) : '.............................................'})`, { sizePt: 15, bold: true, color: colors.ink })], { align: 'center', keepNext: true, spaceAfter: 30 })
-                + para([run(s.pos ? fmt.fmtNum(s.pos) : 'ตำแหน่ง ...........................................', { sizePt: 14.5, color: colors.secondary })], { align: 'center', keepNext: true, spaceAfter: 30 })
-                + para([run('วันที่ ......... / .................. / .............', { sizePt: 14, color: colors.muted })], { align: 'center', spaceAfter: 0 }),
+                para([run(fmt.fmtNum(s.role), { sizePt: 11, bold: true, color: colors.primary })], { align: 'center', keepNext: true, spaceAfter: 440 })
+                + para([run('ลงชื่อ .............................................', { sizePt: 10.5, color: colors.ink })], { align: 'center', keepNext: true, spaceAfter: 40 })
+                + para([run(`(${s.name ? fmt.fmtNum(s.name) : '.............................................'})`, { sizePt: 10.5, bold: true, color: colors.ink })], { align: 'center', keepNext: true, spaceAfter: 30 })
+                + para([run(s.pos ? fmt.fmtNum(s.pos) : 'ตำแหน่ง ...........................................', { sizePt: 10, color: colors.secondary })], { align: 'center', keepNext: true, spaceAfter: 30 })
+                + para([run('วันที่ ......... / .................. / .............', { sizePt: 10, color: colors.muted })], { align: 'center', spaceAfter: 0 }),
                 signWidths[idx],
                 { vAlign: 'top' }
             )).join('');
@@ -1893,7 +1951,7 @@
 
         // Colophon line
         bodyParts.push(para(
-            [run(`เอกสารฉบับนี้ประมวลผลจากระบบประเมินความพึงพอใจและรายงานผลสถิติอัตโนมัติ\nส่งออกเมื่อวันที่ ${exportDateText}`, { sizePt: 13, italic: true, color: colors.muted })],
+            [run(`เอกสารฉบับนี้ประมวลผลจากระบบประเมินความพึงพอใจและรายงานผลสถิติอัตโนมัติ\nส่งออกเมื่อวันที่ ${exportDateText}`, { sizePt: 9, italic: true, color: colors.muted })],
             { align: 'center', spaceBefore: 240, spaceAfter: 0, borderTop: { sz: 4, space: 6, color: colors.rule } }
         ));
 
@@ -1915,11 +1973,7 @@
 
         const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`
             + `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">`
-            + `<w:docDefaults><w:rPrDefault><w:rPr>`
-            + `<w:rFonts w:ascii="TH Sarabun New" w:hAnsi="TH Sarabun New" w:cs="TH Sarabun New" w:eastAsia="TH Sarabun New"/>`
-            + `<w:sz w:val="32"/><w:szCs w:val="32"/>`
-            + `<w:lang w:val="en-US" w:bidi="th-TH"/>`
-            + `</w:rPr></w:rPrDefault>`
+            + `<w:docDefaults><w:rPrDefault>${rPr()}</w:rPrDefault>`
             + `<w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
             + `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>`
             + `<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/></w:style>`
@@ -1930,33 +1984,35 @@
         // Hide automatic spelling marks for this document while keeping manual review available.
         const settingsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`
             + `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">`
+            + `<w:embedTrueTypeFonts/>`
             + `<w:hideSpellingErrors w:val="true"/>`
+            + `<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>`
             + `</w:settings>`;
 
         const shortRunningTitle = truncateText(fmt.fmtNum(reportTitle), 62);
         const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`
             + `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">`
-            + para([run(shortRunningTitle, { sizePt: 13, color: colors.muted })], { align: 'right', spaceAfter: 0 })
+            + para([run(shortRunningTitle, { sizePt: 9, color: colors.muted })], { align: 'right', spaceAfter: 0 })
             + `</w:hdr>`;
 
         const footerLeftText = prefs.orgName
             ? truncateText(fmt.fmtNum(prefs.orgName), 50)
             : 'รายงานผลการประเมินความพึงพอใจเชิงวิชาการ';
 
-        const fieldRun = (instr) => `<w:r>${rPr({ sizePt: 13, color: colors.secondary })}<w:fldChar w:fldCharType="begin"/></w:r>`
-            + `<w:r>${rPr({ sizePt: 13, color: colors.secondary })}<w:instrText xml:space="preserve"> ${instr} </w:instrText></w:r>`
-            + `<w:r>${rPr({ sizePt: 13, color: colors.secondary })}<w:fldChar w:fldCharType="separate"/></w:r>`
-            + `<w:r>${rPr({ sizePt: 13, color: colors.secondary })}<w:t>1</w:t></w:r>`
-            + `<w:r>${rPr({ sizePt: 13, color: colors.secondary })}<w:fldChar w:fldCharType="end"/></w:r>`;
+        const fieldRun = (instr) => `<w:r>${rPr({ sizePt: 9, color: colors.secondary })}<w:fldChar w:fldCharType="begin"/></w:r>`
+            + `<w:r>${rPr({ sizePt: 9, color: colors.secondary })}<w:instrText xml:space="preserve"> ${instr} </w:instrText></w:r>`
+            + `<w:r>${rPr({ sizePt: 9, color: colors.secondary })}<w:fldChar w:fldCharType="separate"/></w:r>`
+            + `<w:r>${rPr({ sizePt: 9, color: colors.secondary })}<w:t>1</w:t></w:r>`
+            + `<w:r>${rPr({ sizePt: 9, color: colors.secondary })}<w:fldChar w:fldCharType="end"/></w:r>`;
 
         const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`
             + `<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">`
             + `<w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${CONTENT_W}"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr>`
-            + run(footerLeftText, { sizePt: 13, color: colors.muted })
-            + `<w:r>${rPr({ sizePt: 13, color: colors.muted })}<w:tab/></w:r>`
-            + run('หน้า ', { sizePt: 13, color: colors.secondary })
+            + run(footerLeftText, { sizePt: 9, color: colors.muted })
+            + `<w:r>${rPr({ sizePt: 9, color: colors.muted })}<w:tab/></w:r>`
+            + run('หน้า ', { sizePt: 9, color: colors.secondary })
             + fieldRun('PAGE')
-            + run(' / ', { sizePt: 13, color: colors.secondary })
+            + run(' / ', { sizePt: 9, color: colors.secondary })
             + fieldRun('NUMPAGES')
             + `</w:p></w:ftr>`;
 
@@ -1965,6 +2021,7 @@
             '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>',
             '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>',
             '<Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>',
+            `<Relationship Id="rIdFonts" Type="${WORD_RELATIONSHIP}/fontTable" Target="fontTable.xml"/>`,
             ...mediaFiles.map(m => `<Relationship Id="${m.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${m.target}"/>`)
         ];
         const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`
@@ -1982,9 +2039,11 @@
             + `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>`
             + `<Default Extension="xml" ContentType="application/xml"/>`
             + `<Default Extension="png" ContentType="image/png"/>`
+            + `<Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>`
             + `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>`
             + `<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>`
             + `<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>`
+            + `<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>`
             + `<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>`
             + `<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>`
             + `<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>`
@@ -2017,6 +2076,7 @@
             { name: 'word/header1.xml', data: headerXml },
             { name: 'word/footer1.xml', data: footerXml },
             { name: 'word/_rels/document.xml.rels', data: docRelsXml },
+            ...fontParts,
             ...mediaFiles.map(m => ({ name: `word/${m.target}`, data: m.bytes }))
         ];
 

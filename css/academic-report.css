@@ -1,5 +1,35 @@
 /* Academic Satisfaction Evaluation Report (A4 Print / PDF Ready) */
 
+@font-face {
+    font-family: 'Sarabun';
+    src: url('../assets/fonts/sarabun/Sarabun-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Sarabun';
+    src: url('../assets/fonts/sarabun/Sarabun-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Sarabun';
+    src: url('../assets/fonts/sarabun/Sarabun-Italic.ttf') format('truetype');
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Sarabun';
+    src: url('../assets/fonts/sarabun/Sarabun-BoldItalic.ttf') format('truetype');
+    font-style: italic;
+    font-weight: 700;
+    font-display: swap;
+}
+
 :root {
     --acad-primary: #1E3A5F;
     --acad-primary-soft: #EBF1F8;

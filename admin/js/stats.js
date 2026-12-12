@@ -646,7 +646,7 @@ async function exportToWord() {
         });
         showToast('กำลังสร้างรายงานเชิงวิชาการรูปแบบ Word (.docx)...', 'info');
         await window.AcademicWordExporter.exportDocx(currentStatsData);
-        showToast('ส่งออกรายงาน Word (.docx) สำเร็จ (ฟอนต์ TH Sarabun New)', 'success');
+        showToast('ส่งออกรายงาน Word (.docx) สำเร็จ', 'success');
     } catch (error) {
         console.error('Word export error:', error);
         showToast(error.message || 'เกิดข้อผิดพลาดในการส่งออกไฟล์ Word', 'error');
