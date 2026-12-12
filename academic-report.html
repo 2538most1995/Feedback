@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>รายงานผลการประเมินความพึงพอใจเชิงวิชาการ (PDF)</title>
+    <title>ปรับแต่งรายงานผลการประเมิน</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/academic-report.css?v=1.1">
+    <link rel="stylesheet" href="css/academic-report.css?v=1.2">
 </head>
 <body class="theme-navy">
     <!-- Top Studio Bar (Hidden when printing) -->
@@ -31,12 +31,12 @@
                 <button type="button" class="studio-theme-pill" data-theme="indigo">ครามสถาบัน</button>
             </div>
 
-            <button type="button" class="studio-btn studio-btn-ghost active" id="toggleDrawerBtn" onclick="AcademicReportStudio.toggleDrawer()">
+            <button type="button" class="studio-btn studio-btn-ghost active" id="toggleDrawerBtn" aria-expanded="true" aria-controls="studioDrawer" onclick="AcademicReportStudio.toggleDrawer()">
                 <i class="fas fa-sliders"></i> <span>ปรับแต่งรายงาน</span>
             </button>
 
             <button type="button" class="studio-btn studio-btn-word" id="exportWordBtn" onclick="AcademicReportStudio.exportWordDocx()" disabled>
-                <i class="fas fa-file-word"></i> <span>ส่งออก Word (.docx)</span>
+                <i class="fas fa-file-word"></i> <span>ส่งออก Word<span class="studio-word-format"> (.docx)</span></span>
             </button>
 
             <button type="button" class="studio-btn studio-btn-print" id="printPdfBtn" onclick="AcademicReportStudio.printAcademicPdf()" disabled>
@@ -50,13 +50,14 @@
         <aside class="studio-drawer no-print" id="studioDrawer" aria-label="ตั้งค่ารายงานวิชาการ">
             <div class="drawer-header">
                 <h2><i class="fas fa-sliders" style="color:#1E3A5F;"></i> ตั้งค่ารายงานเชิงวิชาการ</h2>
-                <button type="button" class="drawer-close-btn" onclick="AcademicReportStudio.toggleDrawer()" title="ซ่อนแถบตั้งค่า">&times;</button>
+                <button type="button" class="drawer-close-btn" onclick="AcademicReportStudio.toggleDrawer()" aria-label="ซ่อนแถบตั้งค่า">&times;</button>
             </div>
 
             <div class="drawer-body">
-                <div class="print-tip-box">
-                    <strong><i class="fas fa-circle-info"></i> วิธีบันทึกเป็นไฟล์ PDF คมชัด (A4)</strong>
-                    กดปุ่ม <b>“พิมพ์ / บันทึก PDF”</b> เลือกปลายทางเป็น <b>Save as PDF</b> ขนาดกระดาษ <b>A4</b> และติ๊กเลือก <b>Background graphics (กราฟิกพื้นหลัง)</b> เพื่อให้เส้นและกราฟแสดงครบถ้วน
+                <div class="report-edit-note">
+                    <p>ตัวอย่างอัปเดตตามที่แก้ไข และใช้ข้อมูลเดียวกันเมื่อส่งออก PDF หรือ Word</p>
+                    <p>บันทึกฉบับร่างในเบราว์เซอร์นี้ ข้อมูลเอกสารแยกตามแบบประเมิน ส่วนรูปแบบและข้อมูลหน่วยงานใช้ร่วมกัน</p>
+                    <p id="reportSaveStatus" class="report-save-status" role="status" hidden></p>
                 </div>
 
                 <!-- 1. Academic Style & Rubric -->
@@ -122,6 +123,26 @@
                     </div>
 
                     <div class="field-item">
+                        <label for="prefDescription">คำอธิบายใต้ชื่อรายงาน</label>
+                        <textarea id="prefDescription" class="field-textarea" placeholder="เว้นว่างเพื่อใช้คำอธิบายแบบประเมิน"></textarea>
+                    </div>
+
+                    <div class="field-item">
+                        <label for="prefAuthor">ผู้จัดทำรายงาน</label>
+                        <input type="text" id="prefAuthor" class="field-input">
+                    </div>
+
+                    <div class="field-item">
+                        <label for="prefReportDate">วันที่จัดทำรายงาน (เว้นว่างเพื่อใช้วันที่ปัจจุบัน)</label>
+                        <input type="date" id="prefReportDate" class="field-input" max="9999-12-31">
+                    </div>
+
+                    <div class="field-item">
+                        <label for="prefFileName">ชื่อไฟล์ PDF และ Word</label>
+                        <input type="text" id="prefFileName" class="field-input" maxlength="80" placeholder="เว้นว่างเพื่อใช้ชื่อรายงานและวันที่">
+                    </div>
+
+                    <div class="field-item">
                         <label>ตราสัญลักษณ์ / โลโก้หน่วยงาน (ไม่บังคับ)</label>
                         <div class="logo-upload-box">
                             <img id="logoPreviewThumb" class="logo-preview-thumb" alt="ตัวอย่างโลโก้">
@@ -170,6 +191,31 @@
                     </div>
                 </div>
 
+                <div class="drawer-group">
+                    <h3 class="drawer-group-title"><i class="fas fa-file-circle-plus"></i> หัวข้อเพิ่มเติม</h3>
+                    <p class="drawer-hint">หัวข้อที่เพิ่มจะแสดงท้ายเนื้อหารายงาน ก่อนส่วนลงนาม</p>
+                    <div id="customSections" class="custom-sections"></div>
+                    <button type="button" id="addCustomSectionBtn" class="studio-btn studio-btn-secondary">
+                        <i class="fas fa-plus"></i> เพิ่มหัวข้อ
+                    </button>
+                    <template id="customSectionTemplate">
+                        <fieldset class="custom-section-fields">
+                            <legend></legend>
+                            <label class="field-item">ชื่อหัวข้อ
+                                <input type="text" class="field-input" data-field="title" maxlength="160">
+                            </label>
+                            <label class="field-item">เนื้อหา
+                                <textarea class="field-textarea" data-field="body" rows="4"></textarea>
+                            </label>
+                            <div class="custom-section-actions">
+                                <button type="button" class="studio-btn studio-btn-secondary" data-action="up">เลื่อนขึ้น</button>
+                                <button type="button" class="studio-btn studio-btn-secondary" data-action="down">เลื่อนลง</button>
+                                <button type="button" class="studio-btn studio-btn-danger-outline" data-action="remove">ลบ</button>
+                            </div>
+                        </fieldset>
+                    </template>
+                </div>
+
                 <!-- 5. Official Sign-off Block -->
                 <div class="drawer-group">
                     <div class="drawer-group-title"><i class="fas fa-signature"></i> ผู้ลงนามรับรองรายงาน</div>
@@ -205,6 +251,11 @@
                     </div>
                 </div>
 
+                <details class="print-tip-box">
+                    <summary>วิธีบันทึกเป็น PDF</summary>
+                    <p>กด «พิมพ์ / บันทึก PDF» แล้วเลือก Save as PDF และกระดาษ A4 เปิดกราฟิกพื้นหลังหากต้องการสีตามตัวอย่าง</p>
+                </details>
+
                 <!-- Reset button -->
                 <div style="display:flex; gap:8px;">
                     <button type="button" class="studio-btn studio-btn-danger-outline" style="width:100%;" onclick="AcademicReportStudio.resetPreferences()">
@@ -237,16 +288,20 @@
 
     <script>
         // Auto-collapse drawer on smaller viewports so the A4 preview stays uncluttered
-        if (window.innerWidth <= 1180) {
+        if (window.innerWidth <= 1120) {
             document.addEventListener('DOMContentLoaded', () => {
                 const drawer = document.getElementById('studioDrawer');
                 const btn = document.getElementById('toggleDrawerBtn');
                 if (drawer) drawer.classList.add('is-collapsed');
-                if (btn) btn.classList.remove('active');
+                if (btn) {
+                    btn.classList.remove('active');
+                    btn.setAttribute('aria-expanded', 'false');
+                }
             });
         }
     </script>
-    <script src="js/academic-word-export.js?v=1.0"></script>
-    <script src="js/academic-report.js?v=1.1"></script>
+    <script src="js/academic-report-settings.js?v=1.0"></script>
+    <script src="js/academic-word-export.js?v=1.2"></script>
+    <script src="js/academic-report.js?v=1.2"></script>
 </body>
 </html>

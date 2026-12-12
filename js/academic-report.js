@@ -2,7 +2,7 @@
 (function (global) {
     'use strict';
 
-    const GLOBAL_PREFS_KEY = 'feedback_academic_report_prefs_v1';
+    const { defaults, load, save, documentDetails, ratingChartPages } = global.AcademicReportSettings;
     const THAI_MONTHS = [
         'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
         'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
@@ -48,58 +48,16 @@
         }
     };
 
-    const currentBuddhistYear = String(new Date().getFullYear() + 543);
-
-    const DEFAULT_GLOBAL_PREFS = {
-        theme: 'navy', // 'navy' | 'mono' | 'indigo'
-        rubric: 'boonchom', // 'standard_50' | 'boonchom' | 'best'
-        numeralMode: 'arabic', // 'arabic' | 'thai'
-        orgName: '',
-        deptName: '',
-        fiscalYear: currentBuddhistYear,
-        logoDataUrl: '',
-        showCover: true,
-        showExecutiveSummary: true,
-        showMethodology: true,
-        showDemographics: true,
-        showDemographicCharts: true,
-        showZeroDemographics: false,
-        showSatisfactionTable: true,
-        showExtraStatCols: false,
-        showSatisfactionCharts: true,
-        showComments: true,
-        filterTrivialComments: true,
-        showConclusion: true,
-        showSignoff: true,
-        signoffCols: '2',
-        signer1Role: 'ผู้จัดทำรายงาน',
-        signer1Name: '',
-        signer1Position: '',
-        signer2Role: 'ผู้ตรวจสอบ / ผู้อนุมัติ',
-        signer2Name: '',
-        signer2Position: '',
-        signer3Role: 'ผู้อำนวยการ',
-        signer3Name: '',
-        signer3Position: ''
-    };
-
-    const DEFAULT_SURVEY_OVERRIDES = {
-        customTitle: '',
-        docCode: '',
-        objective: '',
-        customDiscussion: ''
-    };
-
     let state = {
         surveyId: null,
         token: '',
         isPublic: false,
         data: null,
-        prefs: { ...DEFAULT_GLOBAL_PREFS },
-        overrides: { ...DEFAULT_SURVEY_OVERRIDES }
+        ...defaults()
     };
 
     let renderDebounceTimer = null;
+    const pendingSettings = new Set();
 
     // ---------------------------------------------------------
     // Utilities
@@ -232,46 +190,7 @@
         return String(str || '')
             .replace(/\\/g, '\\\\')
             .replace(/"/g, '\\"')
-            .replace(/\r?\n/g, ' ');
-    }
-
-    function getSurveyOverrideKey(surveyId) {
-        return `feedback_academic_report_survey_${surveyId}_v1`;
-    }
-
-    function loadStoredPreferences() {
-        try {
-            const rawGlobal = localStorage.getItem(GLOBAL_PREFS_KEY);
-            if (rawGlobal) {
-                const parsed = JSON.parse(rawGlobal);
-                state.prefs = { ...DEFAULT_GLOBAL_PREFS, ...parsed };
-            }
-        } catch (_) {
-            state.prefs = { ...DEFAULT_GLOBAL_PREFS };
-        }
-
-        if (state.surveyId) {
-            try {
-                const rawSurvey = localStorage.getItem(getSurveyOverrideKey(state.surveyId));
-                if (rawSurvey) {
-                    const parsed = JSON.parse(rawSurvey);
-                    state.overrides = { ...DEFAULT_SURVEY_OVERRIDES, ...parsed };
-                }
-            } catch (_) {
-                state.overrides = { ...DEFAULT_SURVEY_OVERRIDES };
-            }
-        }
-    }
-
-    function saveStoredPreferences() {
-        try {
-            localStorage.setItem(GLOBAL_PREFS_KEY, JSON.stringify(state.prefs));
-            if (state.surveyId) {
-                localStorage.setItem(getSurveyOverrideKey(state.surveyId), JSON.stringify(state.overrides));
-            }
-        } catch (err) {
-            console.warn('Unable to save academic report prefs:', err);
-        }
+            .replace(/[\u0000-\u001F\u007F]/g, ' ');
     }
 
     function normalizeDemographicList(data) {
@@ -322,7 +241,7 @@
         if (sel && sel.value !== theme) sel.value = theme;
     }
 
-    function updateDynamicPrintRules(reportTitle) {
+    function updateDynamicPrintRules(reportTitle, fileName) {
         let styleEl = document.getElementById('dynamicPagePrintRules');
         if (!styleEl) {
             styleEl = document.createElement('style');
@@ -330,10 +249,10 @@
             document.head.appendChild(styleEl);
         }
 
-        const shortTitle = escapeCssString(truncateText(reportTitle || 'รายงานผลการประเมินความพึงพอใจ', 56));
+        const shortTitle = escapeCssString(truncateText(fmtNum(reportTitle), 56));
         const footerLeft = escapeCssString(
             state.prefs.orgName
-                ? truncateText(state.prefs.orgName, 48)
+                ? truncateText(fmtNum(state.prefs.orgName), 48)
                 : 'รายงานผลการประเมินความพึงพอใจเชิงวิชาการ'
         );
 
@@ -373,12 +292,7 @@
             ${firstPageSuppression}
         `;
 
-        // Update document.title for clean Save-as-PDF default filename
-        const cleanFileTitle = String(reportTitle || 'รายงานประเมินความพึงพอใจ')
-            .replace(/[\\/:*?"<>|]/g, '')
-            .trim()
-            .slice(0, 70);
-        document.title = `รายงานผลเชิงวิชาการ_${cleanFileTitle}`;
+        document.title = fileName;
 
         const topDocName = document.getElementById('studioDocName');
         if (topDocName) topDocName.textContent = reportTitle || 'รายงานผลการประเมินความพึงพอใจ';
@@ -433,13 +347,8 @@
         };
     }
 
-    function renderSatisfactionBarSvg(questions, overallMean) {
-        const rated = (questions || []).filter(q => Number(q.count || 0) > 0);
-        if (rated.length === 0) return '';
-
+    function renderSatisfactionBarSvg({ rows: rated, offset }, overallMean, minMean, maxMean) {
         const palette = getThemePalette();
-        const maxMean = Math.max(...rated.map(q => Number(q.avg_rating || 0)));
-        const minMean = Math.min(...rated.map(q => Number(q.avg_rating || 0)));
 
         const svgWidth = 680;
         const labelXEnd = 278;
@@ -448,7 +357,7 @@
         const plotRight = plotLeft + plotWidth;
         const topPad = 42;
         const bottomPad = 26;
-        const rowH = rated.length > 22 ? 19 : (rated.length > 14 ? 22 : 25);
+        const rowH = 25;
         const barH = Math.max(10, rowH - 8);
         const plotHeight = rated.length * rowH;
         const svgHeight = topPad + plotHeight + bottomPad;
@@ -474,19 +383,19 @@
             const barW = Math.max(2, (meanVal / 5) * plotWidth);
 
             let barColor = palette.bar;
-            if (rated.length > 1 && Math.abs(meanVal - maxMean) < 0.001) {
+            if (maxMean > minMean && Math.abs(meanVal - maxMean) < 0.001) {
                 barColor = palette.barHigh;
-            } else if (rated.length > 1 && Math.abs(meanVal - minMean) < 0.001) {
+            } else if (maxMean > minMean && Math.abs(meanVal - minMean) < 0.001) {
                 barColor = palette.barLow;
             }
 
-            const rawLabel = `${fmtNum(idx + 1)}. ${q.question_text}`;
+            const rawLabel = `${fmtNum(offset + idx + 1)}. ${q.question_text}`;
             const displayLabel = truncateText(rawLabel, 43);
 
             rowsSvg += `
                 <g>
                     ${idx % 2 === 1 ? `<rect x="0" y="${(topPad + idx * rowH).toFixed(1)}" width="${svgWidth}" height="${rowH}" fill="#F8FAFC" />` : ''}
-                    <text x="${labelXEnd}" y="${(yCenter + 3.5).toFixed(1)}" text-anchor="end" font-size="${rated.length > 22 ? '9.2' : '9.8'}" fill="${palette.text}">${escHtml(displayLabel)}</text>
+                    <text x="${labelXEnd}" y="${(yCenter + 3.5).toFixed(1)}" text-anchor="end" font-size="11" fill="${palette.text}">${escHtml(displayLabel)}</text>
                     <rect x="${plotLeft}" y="${yBar.toFixed(1)}" width="${plotWidth}" height="${barH}" rx="2" fill="${palette.track}" opacity="0.55" />
                     <rect x="${plotLeft}" y="${yBar.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH}" rx="2" fill="${barColor}" />
                     <text x="${plotRight + 8}" y="${(yCenter + 3.4).toFixed(1)}" text-anchor="start" font-size="9.3" font-weight="600" fill="${palette.text}">${escHtml(fmtDec(meanVal, 2))} <tspan font-weight="400" fill="${palette.muted}">(${escHtml(fmtDec(sdVal, 2))})</tspan></text>
@@ -646,8 +555,8 @@
         const survey = data.survey || {};
         const prefs = state.prefs;
         const overrides = state.overrides;
-        const reportTitle = (overrides.customTitle || '').trim() || survey.title || 'รายงานผลการประเมินความพึงพอใจ';
-        const reportDesc = (survey.description || '').trim();
+        const details = documentDetails(survey, overrides);
+        const { title: reportTitle, description: reportDesc, author } = details;
         const totalResponses = Number(data.total_responses || 0);
         const questions = Array.isArray(data.questions) ? data.questions : [];
         const ratedQuestions = questions.filter(q => Number(q.count || 0) > 0);
@@ -663,7 +572,9 @@
         const meanPercent = Number(academic.mean_percent ?? ((overallMean / 5) * 100));
         const top2Percent = Number(academic.top2_percent ?? 0);
         const collectionPeriodText = formatCollectionPeriod(data.collection_period);
-        const reportDateText = formatThaiDate(new Date());
+        const reportDateText = formatThaiDate(parseSqlDate(details.reportDate));
+        const exportDateText = formatThaiDate(parseSqlDate(details.exportDate));
+        const documentCode = String(overrides.docCode ?? '').trim();
 
         // Rank rated questions (higher mean first; lower S.D. breaks ties — academic convention)
         const rankedQuestions = [...ratedQuestions].sort((a, b) => {
@@ -700,7 +611,7 @@
         const nextTable = () => ++tableNum;
         const nextFigure = () => ++figureNum;
 
-        updateDynamicPrintRules(reportTitle);
+        updateDynamicPrintRules(reportTitle, details.fileName);
 
         let html = '';
 
@@ -712,8 +623,8 @@
             if (survey.category) {
                 metaRows.push(['หมวดหมู่ / ประเภท', escHtml(survey.category)]);
             }
-            if ((overrides.docCode || '').trim()) {
-                metaRows.push(['รหัสโครงการ / เอกสาร', escHtml(fmtNum(overrides.docCode.trim()))]);
+            if (documentCode) {
+                metaRows.push(['รหัสโครงการ / เอกสาร', escHtml(fmtNum(documentCode))]);
             }
             metaRows.push(['กลุ่มตัวอย่างที่ตอบแบบประเมิน', `จำนวนทั้งสิ้น <strong>${escHtml(fmtInt(totalResponses))}</strong> คน`]);
             metaRows.push(['ระยะเวลาเก็บรวบรวมข้อมูล', escHtml(collectionPeriodText)]);
@@ -724,11 +635,12 @@
                 ]);
             }
             metaRows.push(['วันที่จัดทำรายงาน', escHtml(reportDateText)]);
+            if (author) metaRows.push(['ผู้จัดทำรายงาน', escHtml(fmtNum(author))]);
 
             html += `
                 <section class="acad-cover" aria-label="หน้าปกรายงาน">
                     <div class="acad-cover-top">
-                        ${prefs.logoDataUrl ? `<img class="acad-cover-logo" src="${prefs.logoDataUrl}" alt="ตราสัญลักษณ์หน่วยงาน">` : '<div class="acad-cover-emblem-rule"></div>'}
+                        ${prefs.logoDataUrl ? `<img class="acad-cover-logo" src="${escHtml(prefs.logoDataUrl)}" alt="ตราสัญลักษณ์หน่วยงาน">` : '<div class="acad-cover-emblem-rule"></div>'}
                         <div class="acad-cover-doc-type">รายงานผลการประเมินความพึงพอใจ</div>
                         <div class="acad-cover-doc-type-en">Academic Satisfaction Evaluation Report</div>
                     </div>
@@ -762,14 +674,17 @@
         } else {
             html += `
                 <header class="acad-inline-header">
-                    ${prefs.logoDataUrl ? `<img class="acad-inline-header-logo" src="${prefs.logoDataUrl}" alt="โลโก้หน่วยงาน">` : ''}
+                    ${prefs.logoDataUrl ? `<img class="acad-inline-header-logo" src="${escHtml(prefs.logoDataUrl)}" alt="โลโก้หน่วยงาน">` : ''}
                     <div class="acad-inline-header-body">
                         <div class="acad-inline-header-kicker">รายงานผลการประเมินความพึงพอใจเชิงวิชาการ${prefs.orgName ? ` • ${escHtml(fmtNum(prefs.orgName))}` : ''}</div>
                         <h1 class="acad-inline-header-title">${escHtml(fmtNum(reportTitle))}</h1>
+                        ${reportDesc ? `<p class="acad-inline-description">${escHtml(fmtNum(reportDesc))}</p>` : ''}
                         <div class="acad-inline-header-meta">
                             <span>กลุ่มตัวอย่าง (N) = ${escHtml(fmtInt(totalResponses))} คน</span>
                             <span>ระยะเวลาเก็บข้อมูล: ${escHtml(collectionPeriodText)}</span>
                             <span>วันที่จัดทำรายงาน: ${escHtml(reportDateText)}</span>
+                            ${author ? `<span>ผู้จัดทำรายงาน ${escHtml(fmtNum(author))}</span>` : ''}
+                            ${documentCode ? `<span>รหัสเอกสาร ${escHtml(fmtNum(documentCode))}</span>` : ''}
                         </div>
                     </div>
                 </header>
@@ -785,7 +700,7 @@
             const defaultObjective = `เพื่อศึกษาและประเมินระดับความพึงพอใจของผู้เข้าร่วม/ผู้รับบริการที่มีต่อ “${reportTitle}” ตลอดจนรวบรวมข้อมูลสารสนเทศและข้อเสนอแนะเชิงประจักษ์สำหรับนำไปใช้ในการวางแผนพัฒนาและยกระดับคุณภาพการดำเนินงานให้มีประสิทธิภาพยิ่งขึ้น`;
 
             // Dominant demographic highlight for summary prose
-            const demoHighlights = demoList.slice(0, 3).map(dq => {
+            const demoHighlights = (prefs.showDemographics ? demoList.slice(0, 3) : []).map(dq => {
                 const sorted = [...(dq.items || [])].filter(i => i.count > 0).sort((a, b) => b.count - a.count);
                 if (sorted.length === 0) return null;
                 const top = sorted[0];
@@ -805,7 +720,7 @@
 
                     <div class="acad-callout">
                         <div class="acad-callout-title">วัตถุประสงค์ของการประเมิน</div>
-                        <p class="acad-paragraph no-indent" style="margin-bottom:0;">${escHtml(fmtNum(customObjective || defaultObjective))}</p>
+                        <p class="acad-paragraph no-indent acad-authored-text" style="margin-bottom:0;">${escHtml(fmtNum(customObjective || defaultObjective))}</p>
                     </div>
 
                     <div class="acad-kpi-grid">
@@ -1275,17 +1190,19 @@
 
             let chartsHtml = '';
             if (prefs.showSatisfactionCharts) {
-                const figBarNo = nextFigure();
-                const figDistNo = nextFigure();
-                chartsHtml = `
-                    <div class="acad-figure">
+                const chartPages = ratingChartPages(ratedQuestions);
+                chartsHtml = chartPages.map(page => `
+                    <figure class="acad-figure">
                         <div class="acad-figure-frame">
-                            ${renderSatisfactionBarSvg(ratedQuestions, overallMean)}
+                            ${renderSatisfactionBarSvg(page, overallMean, Number(lowestItem.avg_rating), Number(highestItem.avg_rating))}
                         </div>
-                        <div class="acad-figure-caption">
-                            <strong>ภาพที่ ${escHtml(fmtNum(figBarNo))}</strong> แผนภูมิเปรียบเทียบค่าเฉลี่ย (x̄) และส่วนเบี่ยงเบนมาตรฐาน (S.D.) ความพึงพอใจจำแนกรายข้อ เทียบกับเส้นค่าเฉลี่ยรวม
-                        </div>
-                    </div>
+                        <figcaption class="acad-figure-caption">
+                            <strong>ภาพที่ ${escHtml(fmtNum(nextFigure()))}</strong> ค่าเฉลี่ย (x̄) และส่วนเบี่ยงเบนมาตรฐาน (S.D.) รายข้อ${chartPages.length > 1 ? ` ลำดับ ${escHtml(fmtNum(`${page.offset + 1}–${page.offset + page.rows.length}`))}` : ''}
+                        </figcaption>
+                    </figure>
+                `).join('');
+                const figDistNo = nextFigure();
+                chartsHtml += `
                     <div class="acad-figure">
                         <div class="acad-figure-frame">
                             ${renderDistributionSvg(data.distribution || {}, academic)}
@@ -1411,7 +1328,11 @@
 
                     <h3 class="acad-subheading">${escHtml(fmtNum(`${secIdx}.1`))} สรุปสาระสำคัญจากผลการประเมิน</h3>
                     <ul class="acad-list">
-                        <li><strong>ภาพรวมความสำเร็จของการดำเนินงาน:</strong> ผลการประเมินจากผู้ตอบแบบประเมินจำนวน ${escHtml(fmtInt(totalResponses))} คน สะท้อนระดับความพึงพอใจโดยรวมอยู่ในระดับ <strong>${escHtml(overallLevel.label)}</strong> (x̄ = ${escHtml(fmtDec(overallMean, 2))}, S.D. = ${escHtml(fmtDec(overallSd, 2))} หรือร้อยละ ${escHtml(fmtDec(meanPercent, 2))})${distributionProse.length > 0 ? ` เมื่อจำแนกรายข้อพบว่ามีประเด็นที่อยู่ใน${escHtml(distributionProse.join(', '))}` : ''}</li>
+                        <li><strong>ภาพรวมการประเมิน</strong> ผู้ตอบแบบประเมินจำนวน ${escHtml(fmtInt(totalResponses))} คน
+                            ${ratedQuestions.length > 0
+                                ? `มีความพึงพอใจโดยรวมในระดับ <strong>${escHtml(overallLevel.label)}</strong> (x̄ = ${escHtml(fmtDec(overallMean, 2))}, S.D. = ${escHtml(fmtDec(overallSd, 2))} หรือร้อยละ ${escHtml(fmtDec(meanPercent, 2))})${distributionProse.length ? ` เมื่อจำแนกรายข้อพบว่ามีประเด็นที่อยู่ใน${escHtml(distributionProse.join(', '))}` : ''}`
+                                : 'ไม่มีข้อมูลคะแนนความพึงพอใจสำหรับคำนวณค่าเฉลี่ย'}
+                        </li>
                         ${highestItem ? `<li><strong>จุดแข็งที่ควรธำรงรักษาและขยายผล:</strong> ประเด็น <em>“${escHtml(fmtNum(highestItem.question_text))}”</em> ได้รับการประเมินสูงที่สุด (x̄ = ${escHtml(fmtDec(highestItem.avg_rating, 2))}, S.D. = ${escHtml(fmtDec(highestItem.std_dev, 2))}) แสดงถึงประสิทธิภาพและคุณภาพการดำเนินงานที่ตอบสนองความคาดหวังของผู้เข้าร่วมได้เป็นอย่างดี</li>` : ''}
                         ${lowestItem && highestItem && lowestItem.id !== highestItem.id ? `<li><strong>ประเด็นที่ควรพัฒนาและปรับปรุงต่อยอด:</strong> ประเด็น <em>“${escHtml(fmtNum(lowestItem.question_text))}”</em> มีค่าเฉลี่ยต่ำที่สุดในชุดแบบประเมิน (x̄ = ${escHtml(fmtDec(lowestItem.avg_rating, 2))}, S.D. = ${escHtml(fmtDec(lowestItem.std_dev, 2))}) ควรนำมาทบทวนกระบวนการวางแผนและจัดสรรทรัพยากรให้เหมาะสมยิ่งขึ้นในการจัดกิจกรรมครั้งต่อไป</li>` : ''}
                     </ul>
@@ -1420,6 +1341,19 @@
                         <h3 class="acad-subheading">${escHtml(fmtNum(`${secIdx}.2`))} อภิปรายผลและข้อเสนอแนะเชิงนโยบายเพิ่มเติม</h3>
                         ${customDiscussion.split(/\r?\n+/).filter(Boolean).map(p => `<p class="acad-paragraph">${escHtml(fmtNum(p.trim()))}</p>`).join('')}
                     ` : ''}
+                </section>
+            `;
+        }
+
+        for (const section of details.sections) {
+            const shortSection = section.paragraphs.join(' ').length <= 360;
+            html += `
+                <section class="acad-section${shortSection ? ' acad-custom-section-short' : ''}">
+                    <h2 class="acad-section-heading">
+                        <span class="acad-section-num">ส่วนที่ ${escHtml(fmtNum(nextSection()))}</span>
+                        <span>${escHtml(fmtNum(section.title || 'ข้อมูลเพิ่มเติม'))}</span>
+                    </h2>
+                    ${section.paragraphs.map(paragraph => `<p class="acad-paragraph">${escHtml(fmtNum(paragraph))}</p>`).join('')}
                 </section>
             `;
         }
@@ -1456,7 +1390,7 @@
         html += `
             <footer class="acad-doc-colophon">
                 <span>เอกสารฉบับนี้ประมวลผลจากระบบประเมินความพึงพอใจและรายงานผลสถิติอัตโนมัติ</span>
-                <span>พิมพ์รายงานเมื่อวันที่ ${escHtml(reportDateText)}</span>
+                <span>ส่งออกเมื่อวันที่ ${escHtml(exportDateText)}</span>
             </footer>
         `;
 
@@ -1470,12 +1404,21 @@
         paper.innerHTML = buildReportHtml(state.data);
     }
 
-    function scheduleRender() {
+    function flushPendingSettings() {
+        if (!pendingSettings.size) return;
         clearTimeout(renderDebounceTimer);
-        renderDebounceTimer = setTimeout(() => {
-            saveStoredPreferences();
-            renderDocument();
-        }, 120);
+        const saved = save(state.surveyId, state, pendingSettings);
+        const status = document.getElementById('reportSaveStatus');
+        status.hidden = saved;
+        status.textContent = saved ? '' : 'บันทึกฉบับร่างในเบราว์เซอร์ไม่ได้ คุณยังส่งออกรายงานจากหน้านี้ได้';
+        if (saved) pendingSettings.clear();
+        renderDocument();
+    }
+
+    function scheduleRender(changed) {
+        pendingSettings.add(changed);
+        clearTimeout(renderDebounceTimer);
+        renderDebounceTimer = setTimeout(flushPendingSettings, 120);
     }
 
     // ---------------------------------------------------------
@@ -1500,6 +1443,10 @@
 
         setVal('prefCustomTitle', state.overrides.customTitle);
         setVal('prefDocCode', state.overrides.docCode);
+        setVal('prefDescription', state.overrides.description);
+        setVal('prefAuthor', state.overrides.author);
+        setVal('prefReportDate', state.overrides.reportDate);
+        setVal('prefFileName', state.overrides.fileName);
         setVal('prefObjective', state.overrides.objective);
         setVal('prefCustomDiscussion', state.overrides.customDiscussion);
 
@@ -1530,6 +1477,59 @@
 
         updateSignerFieldVisibility();
         updateLogoPreview();
+        renderSectionControls();
+    }
+
+    function renderSectionControls() {
+        const list = document.getElementById('customSections');
+        const template = document.getElementById('customSectionTemplate');
+        const sections = state.overrides.sections;
+        list.replaceChildren(...sections.map((section, index) => {
+            const fields = template.content.firstElementChild.cloneNode(true);
+            fields.dataset.index = index;
+            fields.querySelector('legend').textContent = `หัวข้อที่ ${index + 1}`;
+            fields.querySelector('[data-field="title"]').value = section.title;
+            fields.querySelector('[data-field="body"]').value = section.body;
+            fields.querySelector('[data-action="up"]').disabled = index === 0;
+            fields.querySelector('[data-action="down"]').disabled = index === sections.length - 1;
+            return fields;
+        }));
+    }
+
+    function bindSectionControls() {
+        const list = document.getElementById('customSections');
+        const add = document.getElementById('addCustomSectionBtn');
+        add.addEventListener('click', () => {
+            state.overrides.sections.push({ title: '', body: '' });
+            renderSectionControls();
+            list.lastElementChild.querySelector('input').focus();
+            scheduleRender('overrides');
+        });
+        list.addEventListener('input', event => {
+            const field = event.target.dataset.field;
+            if (!field) return;
+            const index = Number(event.target.closest('fieldset').dataset.index);
+            state.overrides.sections[index][field] = event.target.value;
+            scheduleRender('overrides');
+        });
+        list.addEventListener('click', event => {
+            const button = event.target.closest('button[data-action]');
+            if (!button) return;
+            const index = Number(button.closest('fieldset').dataset.index);
+            const sections = state.overrides.sections;
+            let focusIndex = index;
+            if (button.dataset.action === 'remove') {
+                sections.splice(index, 1);
+                focusIndex = Math.min(index, sections.length - 1);
+            } else {
+                focusIndex = index + (button.dataset.action === 'up' ? -1 : 1);
+                [sections[index], sections[focusIndex]] = [sections[focusIndex], sections[index]];
+            }
+            renderSectionControls();
+            const fields = list.children[focusIndex];
+            (fields?.querySelector('input') || add).focus();
+            scheduleRender('overrides');
+        });
     }
 
     function updateSignerFieldVisibility() {
@@ -1566,7 +1566,7 @@
             el.addEventListener(evt, () => {
                 state.prefs[key] = isCheckbox ? el.checked : el.value;
                 if (key === 'signoffCols') updateSignerFieldVisibility();
-                scheduleRender();
+                scheduleRender('prefs');
             });
         };
 
@@ -1575,7 +1575,7 @@
             if (!el) return;
             el.addEventListener('input', () => {
                 state.overrides[key] = el.value;
-                scheduleRender();
+                scheduleRender('overrides');
             });
         };
 
@@ -1588,8 +1588,13 @@
 
         bindOverride('prefCustomTitle', 'customTitle');
         bindOverride('prefDocCode', 'docCode');
+        bindOverride('prefDescription', 'description');
+        bindOverride('prefAuthor', 'author');
+        bindOverride('prefReportDate', 'reportDate');
+        bindOverride('prefFileName', 'fileName');
         bindOverride('prefObjective', 'objective');
         bindOverride('prefCustomDiscussion', 'customDiscussion');
+        bindSectionControls();
 
         bindPref('prefShowCover', 'showCover', true);
         bindPref('prefShowExecutiveSummary', 'showExecutiveSummary', true);
@@ -1620,8 +1625,8 @@
         document.querySelectorAll('.studio-theme-pill').forEach(btn => {
             btn.addEventListener('click', () => {
                 state.prefs.theme = btn.dataset.theme;
-                saveStoredPreferences();
-                renderDocument();
+                pendingSettings.add('prefs');
+                flushPendingSettings();
             });
         });
 
@@ -1640,8 +1645,8 @@
                 reader.onload = () => {
                     state.prefs.logoDataUrl = String(reader.result || '');
                     updateLogoPreview();
-                    saveStoredPreferences();
-                    renderDocument();
+                    pendingSettings.add('prefs');
+                    flushPendingSettings();
                 };
                 reader.readAsDataURL(file);
             });
@@ -1653,8 +1658,8 @@
         const input = document.getElementById('logoFileInput');
         if (input) input.value = '';
         updateLogoPreview();
-        saveStoredPreferences();
-        renderDocument();
+        pendingSettings.add('prefs');
+        flushPendingSettings();
     }
 
     function toggleDrawer() {
@@ -1662,25 +1667,32 @@
         const btn = document.getElementById('toggleDrawerBtn');
         if (!drawer) return;
         const collapsed = drawer.classList.toggle('is-collapsed');
-        if (btn) btn.classList.toggle('active', !collapsed);
+        if (btn) {
+            btn.classList.toggle('active', !collapsed);
+            btn.setAttribute('aria-expanded', String(!collapsed));
+            if (collapsed) btn.focus();
+        }
     }
 
     function resetPreferences() {
         if (!confirm('ต้องการรีเซ็ตการตั้งค่ารายงานทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?')) return;
-        state.prefs = { ...DEFAULT_GLOBAL_PREFS };
-        state.overrides = { ...DEFAULT_SURVEY_OVERRIDES };
-        saveStoredPreferences();
+        Object.assign(state, defaults());
+        pendingSettings.add('prefs').add('overrides');
         populateControlValues();
-        renderDocument();
+        flushPendingSettings();
     }
 
-    function printAcademicPdf() {
+    async function printAcademicPdf() {
         if (!state.data) return;
-        // Wait briefly for web fonts to be completely loaded before opening print dialog
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(() => window.print());
-        } else {
+        const button = document.getElementById('printPdfBtn');
+        button.disabled = true;
+        try {
+            flushPendingSettings();
+            const images = Array.from(document.querySelectorAll('#academicPaper img'));
+            await Promise.allSettled([document.fonts?.ready, ...images.map(image => image.decode?.())]);
             window.print();
+        } finally {
+            button.disabled = false;
         }
     }
 
@@ -1697,8 +1709,11 @@
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>กำลังสร้าง .docx...</span>';
             }
-            saveStoredPreferences();
-            await global.AcademicWordExporter.exportDocx(state.data, state.prefs, state.overrides);
+            flushPendingSettings();
+            await global.AcademicWordExporter.exportDocx(state.data, { ...state.prefs }, {
+                ...state.overrides,
+                sections: state.overrides.sections.map(section => ({ ...section }))
+            });
         } catch (err) {
             console.error('Word export error:', err);
             alert('เกิดข้อผิดพลาดในการสร้างไฟล์ Word (.docx): ' + (err.message || 'ไม่ทราบสาเหตุ'));
@@ -1759,7 +1774,7 @@
                 : `admin/stats.html?id=${encodeURIComponent(id)}`;
         }
 
-        loadStoredPreferences();
+        Object.assign(state, load(state.surveyId));
         populateControlValues();
         bindControls();
 
@@ -1844,13 +1859,24 @@
         _buildReportHtml: buildReportHtml,
         _setStateForPreview: (data, prefs = {}, overrides = {}) => {
             state.data = data;
-            state.prefs = { ...DEFAULT_GLOBAL_PREFS, ...prefs };
-            state.overrides = { ...DEFAULT_SURVEY_OVERRIDES, ...overrides };
+            const initial = defaults();
+            state.prefs = { ...initial.prefs, ...prefs };
+            state.overrides = { ...initial.overrides, ...overrides };
             const paper = document.getElementById('academicPaper');
             if (paper) paper.style.display = 'block';
             renderDocument();
         }
     };
 
-    document.addEventListener('DOMContentLoaded', loadAcademicReportData);
+    window.addEventListener('beforeprint', flushPendingSettings);
+    window.addEventListener('pagehide', flushPendingSettings);
+    document.addEventListener('DOMContentLoaded', () => {
+        const topbar = document.querySelector('.studio-topbar');
+        if (topbar && typeof ResizeObserver === 'function') {
+            new ResizeObserver(() => {
+                document.documentElement.style.setProperty('--studio-topbar-height', `${topbar.offsetHeight}px`);
+            }).observe(topbar);
+        }
+        loadAcademicReportData();
+    });
 })(window);

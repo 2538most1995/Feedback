@@ -4,7 +4,7 @@
 (function (global) {
     'use strict';
 
-    const GLOBAL_PREFS_KEY = 'feedback_academic_report_prefs_v1';
+    const { load, documentDetails, ratingChartPages } = global.AcademicReportSettings;
     const THAI_MONTHS = [
         'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
         'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
@@ -52,46 +52,6 @@
                 { min: 0.01, range: '1.00 – 1.80', label: 'น้อยที่สุด', color: '991B1B', desc: 'มีความพึงพอใจอยู่ในระดับน้อยที่สุด' }
             ]
         }
-    };
-
-    const DEFAULT_PREFS = {
-        theme: 'navy',
-        rubric: 'boonchom',
-        numeralMode: 'arabic',
-        orgName: '',
-        deptName: '',
-        fiscalYear: String(new Date().getFullYear() + 543),
-        logoDataUrl: '',
-        showCover: true,
-        showExecutiveSummary: true,
-        showMethodology: true,
-        showDemographics: true,
-        showDemographicCharts: true,
-        showZeroDemographics: false,
-        showSatisfactionTable: true,
-        showExtraStatCols: false,
-        showSatisfactionCharts: true,
-        showComments: true,
-        filterTrivialComments: true,
-        showConclusion: true,
-        showSignoff: true,
-        signoffCols: '2',
-        signer1Role: 'ผู้จัดทำรายงาน',
-        signer1Name: '',
-        signer1Position: '',
-        signer2Role: 'ผู้ตรวจสอบ / ผู้อนุมัติ',
-        signer2Name: '',
-        signer2Position: '',
-        signer3Role: 'ผู้อำนวยการ',
-        signer3Name: '',
-        signer3Position: ''
-    };
-
-    const DEFAULT_OVERRIDES = {
-        customTitle: '',
-        docCode: '',
-        objective: '',
-        customDiscussion: ''
     };
 
     function getThemeColors(themeName) {
@@ -285,22 +245,6 @@
         return list;
     }
 
-    function loadStoredConfig(surveyId) {
-        let prefs = { ...DEFAULT_PREFS };
-        let overrides = { ...DEFAULT_OVERRIDES };
-        try {
-            const rawGlobal = localStorage.getItem(GLOBAL_PREFS_KEY);
-            if (rawGlobal) prefs = { ...prefs, ...JSON.parse(rawGlobal) };
-        } catch (_) {}
-        if (surveyId) {
-            try {
-                const rawSurvey = localStorage.getItem(`feedback_academic_report_survey_${surveyId}_v1`);
-                if (rawSurvey) overrides = { ...overrides, ...JSON.parse(rawSurvey) };
-            } catch (_) {}
-        }
-        return { prefs, overrides };
-    }
-
     // ---------------------------------------------------------
     // Minimal Standards-Compliant ZIP Packer (IEEE CRC-32, STORE)
     // ---------------------------------------------------------
@@ -413,10 +357,10 @@
         if (!document.fonts) return;
         try {
             await Promise.all([
-                document.fonts.load('400 16px "Sarabun"'),
-                document.fonts.load('600 16px "Sarabun"'),
-                document.fonts.load('700 16px "Sarabun"'),
-                document.fonts.ready
+                document.fonts.load('400 16px "Sarabun"', 'ภาษาไทย'),
+                document.fonts.load('500 16px "Sarabun"', 'ภาษาไทย'),
+                document.fonts.load('600 16px "Sarabun"', 'ภาษาไทย'),
+                document.fonts.load('700 16px "Sarabun"', 'ภาษาไทย')
             ]);
         } catch (_) {}
     }
@@ -476,15 +420,9 @@
         ctx.closePath();
     }
 
-    async function renderSatisfactionBarChartPng(questions, overallMean, colors, fmt) {
-        const rated = (questions || []).filter(q => Number(q.count || 0) > 0);
-        if (rated.length === 0) return null;
-
-        const maxMean = Math.max(...rated.map(q => Number(q.avg_rating || 0)));
-        const minMean = Math.min(...rated.map(q => Number(q.avg_rating || 0)));
-
+    async function renderSatisfactionBarChartPng({ rows: rated, offset }, overallMean, colors, fmt, minMean, maxMean) {
         const w = 760;
-        const rowH = rated.length > 22 ? 23 : (rated.length > 14 ? 26 : 29);
+        const rowH = 29;
         const topPad = 56;
         const bottomPad = 36;
         const plotH = rated.length * rowH;
@@ -557,11 +495,11 @@
             }
 
             // Item label
-            ctx.font = `400 ${rated.length > 22 ? 11 : 11.5}px ${CHART_FONT}`;
+            ctx.font = `400 12px ${CHART_FONT}`;
             ctx.fillStyle = '#' + colors.ink;
             ctx.textAlign = 'right';
-            const txt = truncateText(`${fmt.fmtNum(idx + 1)}. ${q.question_text}`, 44);
-            ctx.fillText(txt, labelRightX, cy);
+            const txt = truncateText(`${fmt.fmtNum(offset + idx + 1)}. ${q.question_text}`, 44);
+            ctx.fillText(txt, labelRightX, cy, labelRightX - 16);
 
             // Track
             ctx.fillStyle = colors.track;
@@ -572,8 +510,8 @@
 
             // Bar
             let barFill = colors.bar;
-            if (rated.length > 1 && Math.abs(meanVal - maxMean) < 0.001) barFill = colors.barHigh;
-            else if (rated.length > 1 && Math.abs(meanVal - minMean) < 0.001) barFill = colors.barLow;
+            if (maxMean > minMean && Math.abs(meanVal - maxMean) < 0.001) barFill = colors.barHigh;
+            else if (maxMean > minMean && Math.abs(meanVal - minMean) < 0.001) barFill = colors.barLow;
             const bw = Math.max(2, (meanVal / 5) * plotW);
             ctx.fillStyle = barFill;
             drawRoundRect(ctx, plotLeft, cy - barH / 2, bw, barH, 2.5);
@@ -867,13 +805,16 @@
     }
 
     function run(text, opts = {}) {
-        return `<w:r>${rPr(opts)}<w:t xml:space="preserve">${xmlEsc(text)}</w:t></w:r>`;
+        const lines = String(text ?? '').split(/\r?\n/);
+        const content = lines.map(line => `<w:t xml:space="preserve">${xmlEsc(line)}</w:t>`).join('<w:br/>');
+        return `<w:r>${rPr(opts)}${content}</w:r>`;
     }
 
     function para(runsOrText, opts = {}) {
         // Strict ECMA-376 CT_PPrBase order:
         // keepNext -> keepLines -> pageBreakBefore -> pBdr -> shd -> tabs -> spacing -> ind -> jc
         const pPrParts = [];
+        if (opts.style) pPrParts.push(`<w:pStyle w:val="${opts.style}"/>`);
         if (opts.keepNext) pPrParts.push('<w:keepNext/>');
         if (opts.keepLines) pPrParts.push('<w:keepLines/>');
         if (opts.pageBreakBefore) pPrParts.push('<w:pageBreakBefore/>');
@@ -1000,7 +941,8 @@
     }
 
     function tableRow(cellsXml, opts = {}) {
-        const trPrParts = ['<w:cantSplit/>'];
+        const trPrParts = [];
+        if (!opts.allowSplit) trPrParts.push('<w:cantSplit/>');
         if (opts.isHeader) trPrParts.push('<w:tblHeader/>');
         return `<w:tr><w:trPr>${trPrParts.join('')}</w:trPr>${cellsXml}</w:tr>`;
     }
@@ -1025,17 +967,16 @@
     async function generateDocxBlob(data, customPrefs = null, customOverrides = null) {
         if (!data) throw new Error('ไม่มีข้อมูลสำหรับสร้างไฟล์ Word');
 
-        await ensureThaiFontsLoaded();
-
         const survey = data.survey || {};
-        const stored = loadStoredConfig(survey.id);
-        const prefs = { ...DEFAULT_PREFS, ...stored.prefs, ...(customPrefs || {}) };
-        const overrides = { ...DEFAULT_OVERRIDES, ...stored.overrides, ...(customOverrides || {}) };
+        const stored = load(survey.id);
+        const prefs = { ...stored.prefs, ...(customPrefs || {}) };
+        const overrides = { ...stored.overrides, ...(customOverrides || {}) };
         const colors = getThemeColors(prefs.theme);
         const fmt = makeFormatter(prefs.numeralMode);
 
-        const reportTitle = (overrides.customTitle || '').trim() || survey.title || 'รายงานผลการประเมินความพึงพอใจ';
-        const reportDesc = (survey.description || '').trim();
+        const details = documentDetails(survey, overrides);
+        const { title: reportTitle, description: reportDesc, author } = details;
+        const documentCode = String(overrides.docCode ?? '').trim();
         const totalResponses = Number(data.total_responses || 0);
         const questions = Array.isArray(data.questions) ? data.questions : [];
         const ratedQuestions = questions.filter(q => Number(q.count || 0) > 0);
@@ -1051,7 +992,8 @@
         const meanPercent = Number(academic.mean_percent ?? ((overallMean / 5) * 100));
         const top2Percent = Number(academic.top2_percent ?? 0);
         const collectionPeriodText = formatCollectionPeriod(data.collection_period, fmt.fmtNum);
-        const reportDateText = formatThaiDate(new Date(), fmt.fmtNum);
+        const reportDateText = formatThaiDate(parseSqlDate(details.reportDate), fmt.fmtNum);
+        const exportDateText = formatThaiDate(parseSqlDate(details.exportDate), fmt.fmtNum);
         const rubric = RUBRICS[prefs.rubric] || RUBRICS.boonchom;
 
         // Rank rated questions (mean DESC, S.D. ASC)
@@ -1091,20 +1033,31 @@
         }
 
         // Pre-render images (logo + high-DPI PNG charts)
+        const includeDemoChart = prefs.showDemographics && prefs.showDemographicCharts && demoList.length > 0;
+        const includeRatingCharts = prefs.showSatisfactionCharts && ratedQuestions.length > 0;
+        if (includeDemoChart || includeRatingCharts) await ensureThaiFontsLoaded();
+
         const logoPng = prefs.logoDataUrl ? await dataUrlToNormalizedPng(prefs.logoDataUrl) : null;
         const logoRef = logoPng ? registerPng(logoPng, 'Organization Logo') : null;
 
         let demoChartRef = null;
-        if (prefs.showDemographics && prefs.showDemographicCharts && demoList.length > 0) {
+        if (includeDemoChart) {
             const png = await renderDemographicGridPng(demoList, colors, fmt);
             demoChartRef = registerPng(png, 'Demographic Summary Chart');
         }
 
-        let barChartRef = null;
+        const barCharts = [];
         let distChartRef = null;
-        if (prefs.showSatisfactionCharts && ratedQuestions.length > 0) {
-            const barPng = await renderSatisfactionBarChartPng(ratedQuestions, overallMean, colors, fmt);
-            barChartRef = registerPng(barPng, 'Satisfaction Mean Bar Chart');
+        if (includeRatingCharts) {
+            for (const page of ratingChartPages(ratedQuestions)) {
+                const barPng = await renderSatisfactionBarChartPng(page, overallMean, colors, fmt,
+                    Number(lowestItem.avg_rating), Number(highestItem.avg_rating));
+                barCharts.push({
+                    image: registerPng(barPng, 'Satisfaction Mean Bar Chart'),
+                    start: page.offset + 1,
+                    end: page.offset + page.rows.length
+                });
+            }
             const distPng = await renderDistributionChartPng(data.distribution || {}, academic, colors, fmt);
             distChartRef = registerPng(distPng, 'Rating Distribution Chart');
         }
@@ -1116,6 +1069,7 @@
                 run(title, { sizePt: 18, bold: true, color: colors.primary })
             ],
             {
+                style: 'Heading1',
                 keepNext: true,
                 keepLines: true,
                 spaceBefore: 240,
@@ -1126,7 +1080,7 @@
 
         const subHeading = (label, title) => para(
             [run(`${fmt.fmtNum(label)} ${title}`, { sizePt: 16, bold: true, color: colors.ink })],
-            { keepNext: true, keepLines: true, spaceBefore: 160, spaceAfter: 80 }
+            { style: 'Heading2', keepNext: true, keepLines: true, spaceBefore: 160, spaceAfter: 80 }
         );
 
         const bodyPara = (runsOrStr, indent = true) => para(runsOrStr, {
@@ -1207,6 +1161,7 @@
             bodyParts.push(para(
                 [run(fmt.fmtNum(reportTitle), { sizePt: 24, bold: true, color: colors.ink })],
                 {
+                    style: 'Title',
                     align: 'center',
                     spaceBefore: 240,
                     spaceAfter: reportDesc ? 120 : 280,
@@ -1225,7 +1180,7 @@
             // Cover metadata box (clean left-aligned 2-column table with navy left bar)
             const metaRows = [];
             if (survey.category) metaRows.push(['หมวดหมู่ / ประเภท', survey.category]);
-            if ((overrides.docCode || '').trim()) metaRows.push(['รหัสโครงการ / เอกสาร', fmt.fmtNum(overrides.docCode.trim())]);
+            if (documentCode) metaRows.push(['รหัสโครงการ / เอกสาร', fmt.fmtNum(documentCode)]);
             metaRows.push(['กลุ่มตัวอย่างที่ตอบแบบประเมิน', `จำนวนทั้งสิ้น ${fmt.fmtInt(totalResponses)} คน`]);
             metaRows.push(['ระยะเวลาเก็บรวบรวมข้อมูล', collectionPeriodText]);
             if (ratedQuestions.length > 0) {
@@ -1235,6 +1190,7 @@
                 ]);
             }
             metaRows.push(['วันที่จัดทำรายงาน', reportDateText]);
+            if (author) metaRows.push(['ผู้จัดทำรายงาน', fmt.fmtNum(author)]);
 
             const metaRowsXml = metaRows.map(([k, v]) => tableRow(
                 tableCell(para([run(k, { sizePt: 15, bold: true, color: colors.primary })], { spaceAfter: 0 }), 3100, { shading: colors.surfaceTint, vAlign: 'top' })
@@ -1265,16 +1221,29 @@
             bodyParts.push(pageBreakPara());
         } else {
             // Compact inline header when cover page is disabled
+            if (logoRef) {
+                bodyParts.push(drawingParagraph(logoRef.rId, logoRef.docPrId, logoRef.width, logoRef.height, 2200, {
+                    align: 'left', maxHeightTwips: 1000, spaceBefore: 0, keepNext: true
+                }));
+            }
             bodyParts.push(para(
                 [run(`รายงานผลการประเมินความพึงพอใจเชิงวิชาการ${prefs.orgName ? ` • ${fmt.fmtNum(prefs.orgName)}` : ''}`, { sizePt: 14, bold: true, color: colors.primary })],
-                { spaceBefore: 0, spaceAfter: 40, borderTop: { sz: 18, space: 8, color: colors.primary } }
+                { spaceBefore: 0, spaceAfter: 40, keepNext: true, borderTop: { sz: 18, space: 8, color: colors.primary } }
             ));
             bodyParts.push(para(
                 [run(fmt.fmtNum(reportTitle), { sizePt: 20, bold: true, color: colors.ink })],
-                { spaceBefore: 0, spaceAfter: 60 }
+                { style: 'Title', spaceBefore: 0, spaceAfter: 60, keepNext: true }
             ));
+            if (reportDesc) bodyParts.push(bodyPara(fmt.fmtNum(reportDesc), false));
+            const metaLines = [
+                `กลุ่มตัวอย่าง (N) = ${fmt.fmtInt(totalResponses)} คน`,
+                `ระยะเวลาเก็บข้อมูล ${collectionPeriodText}`,
+                `วันที่จัดทำรายงาน ${reportDateText}`,
+                author && `ผู้จัดทำรายงาน ${fmt.fmtNum(author)}`,
+                documentCode && `รหัสเอกสาร ${fmt.fmtNum(documentCode)}`
+            ].filter(Boolean);
             bodyParts.push(para(
-                [run(`กลุ่มตัวอย่าง (N) = ${fmt.fmtInt(totalResponses)} คน  •  ระยะเวลาเก็บข้อมูล: ${collectionPeriodText}  •  วันที่จัดทำรายงาน: ${reportDateText}`, { sizePt: 13.5, color: colors.muted })],
+                [run(metaLines.join('\n'), { sizePt: 13.5, color: colors.muted })],
                 { spaceBefore: 0, spaceAfter: 180, borderBottom: { sz: 10, space: 6, color: colors.ruleStrong } }
             ));
         }
@@ -1296,7 +1265,7 @@
                     + para([run(fmt.fmtNum(customObjective || defaultObjective), { sizePt: 15.5, color: colors.ink })], { spaceAfter: 0, line: 270 }),
                     CONTENT_W,
                     { shading: colors.surfaceTint }
-                )
+                ), { allowSplit: true }
             );
             bodyParts.push(buildTable([CONTENT_W], objTableXml, {
                 boxBorders: true,
@@ -1355,7 +1324,7 @@
             bodyParts.push(para('', { spaceBefore: 0, spaceAfter: 80 }));
 
             // Executive Narrative
-            const demoHighlights = demoList.slice(0, 3).map(dq => {
+            const demoHighlights = (prefs.showDemographics ? demoList.slice(0, 3) : []).map(dq => {
                 const sorted = [...(dq.items || [])].filter(i => i.count > 0).sort((a, b) => b.count - a.count);
                 if (sorted.length === 0) return null;
                 const top = sorted[0];
@@ -1767,10 +1736,11 @@
             }
 
             // Embedded High-DPI Charts
-            if (barChartRef) {
+            for (const { image, start, end } of barCharts) {
                 const f1 = nextFig();
-                bodyParts.push(drawingParagraph(barChartRef.rId, barChartRef.docPrId, barChartRef.width, barChartRef.height, CONTENT_W, { keepNext: true }));
-                bodyParts.push(figureCaption(f1, 'แผนภูมิเปรียบเทียบค่าเฉลี่ย (x̄) และส่วนเบี่ยงเบนมาตรฐาน (S.D.) ความพึงพอใจจำแนกรายข้อ เทียบกับเส้นค่าเฉลี่ยรวม'));
+                bodyParts.push(drawingParagraph(image.rId, image.docPrId, image.width, image.height, CONTENT_W, { keepNext: true }));
+                const range = barCharts.length > 1 ? ` ลำดับ ${fmt.fmtNum(`${start}–${end}`)}` : '';
+                bodyParts.push(figureCaption(f1, `ค่าเฉลี่ย (x̄) และส่วนเบี่ยงเบนมาตรฐาน (S.D.) รายข้อ${range}`));
             }
             if (distChartRef) {
                 const f2 = nextFig();
@@ -1846,12 +1816,18 @@
             bodyParts.push(sectionHeading(sIdx, 'สรุปผล อภิปรายผล และข้อเสนอแนะเพื่อการพัฒนา'));
             bodyParts.push(subHeading(`${sIdx}.1`, 'สรุปสาระสำคัญจากผลการประเมิน'));
 
-            bodyParts.push(bulletPara([
-                run('ภาพรวมความสำเร็จของการดำเนินงาน: ', { sizePt: 16, bold: true }),
-                run(`ผลการประเมินจากผู้ตอบแบบประเมินจำนวน ${fmt.fmtInt(totalResponses)} คน สะท้อนระดับความพึงพอใจโดยรวมอยู่ในระดับ `, { sizePt: 16 }),
-                run(overallLevel.label, { sizePt: 16, bold: true }),
-                run(` (x̄ = ${fmt.fmtDec(overallMean, 2)}, S.D. = ${fmt.fmtDec(overallSd, 2)} หรือร้อยละ ${fmt.fmtDec(meanPercent, 2)})${distText ? ` เมื่อจำแนกรายข้อพบว่ามีประเด็นที่อยู่ใน${distText}` : ''}`, { sizePt: 16 })
-            ]));
+            const overview = [run('ภาพรวมการประเมิน ', { sizePt: 16, bold: true }),
+                run(`ผู้ตอบแบบประเมินจำนวน ${fmt.fmtInt(totalResponses)} คน `, { sizePt: 16 })];
+            if (ratedQuestions.length > 0) {
+                overview.push(
+                    run('มีความพึงพอใจโดยรวมในระดับ ', { sizePt: 16 }),
+                    run(overallLevel.label, { sizePt: 16, bold: true }),
+                    run(` (x̄ = ${fmt.fmtDec(overallMean, 2)}, S.D. = ${fmt.fmtDec(overallSd, 2)} หรือร้อยละ ${fmt.fmtDec(meanPercent, 2)})${distText ? ` เมื่อจำแนกรายข้อพบว่ามีประเด็นที่อยู่ใน${distText}` : ''}`, { sizePt: 16 })
+                );
+            } else {
+                overview.push(run('ไม่มีข้อมูลคะแนนความพึงพอใจสำหรับคำนวณค่าเฉลี่ย', { sizePt: 16 }));
+            }
+            bodyParts.push(bulletPara(overview));
 
             if (highestItem) {
                 bodyParts.push(bulletPara([
@@ -1876,6 +1852,13 @@
                 customDiscussion.split(/\r?\n+/).filter(Boolean).forEach(line => {
                     bodyParts.push(bodyPara(fmt.fmtNum(line.trim())));
                 });
+            }
+        }
+
+        for (const section of details.sections) {
+            bodyParts.push(sectionHeading(nextSec(), fmt.fmtNum(section.title || 'ข้อมูลเพิ่มเติม')));
+            for (const paragraph of section.paragraphs) {
+                bodyParts.push(bodyPara(fmt.fmtNum(paragraph)));
             }
         }
 
@@ -1910,7 +1893,7 @@
 
         // Colophon line
         bodyParts.push(para(
-            [run(`เอกสารฉบับนี้ประมวลผลจากระบบประเมินความพึงพอใจและรายงานผลสถิติอัตโนมัติ  •  ส่งออกเมื่อวันที่ ${reportDateText}`, { sizePt: 13, italic: true, color: colors.muted })],
+            [run(`เอกสารฉบับนี้ประมวลผลจากระบบประเมินความพึงพอใจและรายงานผลสถิติอัตโนมัติ\nส่งออกเมื่อวันที่ ${exportDateText}`, { sizePt: 13, italic: true, color: colors.muted })],
             { align: 'center', spaceBefore: 240, spaceAfter: 0, borderTop: { sz: 4, space: 6, color: colors.rule } }
         ));
 
@@ -1939,7 +1922,16 @@
             + `</w:rPr></w:rPrDefault>`
             + `<w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
             + `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>`
+            + `<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/></w:style>`
+            + `<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style>`
+            + `<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style>`
             + `</w:styles>`;
+
+        // Hide automatic spelling marks for this document while keeping manual review available.
+        const settingsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`
+            + `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">`
+            + `<w:hideSpellingErrors w:val="true"/>`
+            + `</w:settings>`;
 
         const shortRunningTitle = truncateText(fmt.fmtNum(reportTitle), 62);
         const headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`
@@ -1972,6 +1964,7 @@
             '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>',
             '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>',
             '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>',
+            '<Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>',
             ...mediaFiles.map(m => `<Relationship Id="${m.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${m.target}"/>`)
         ];
         const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`
@@ -1991,6 +1984,7 @@
             + `<Default Extension="png" ContentType="image/png"/>`
             + `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>`
             + `<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>`
+            + `<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>`
             + `<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>`
             + `<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>`
             + `<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>`
@@ -2002,7 +1996,7 @@
             + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
             + `<dc:title>${xmlEsc(reportTitle)}</dc:title>`
             + `<dc:subject>รายงานผลการประเมินความพึงพอใจเชิงวิชาการ</dc:subject>`
-            + `<dc:creator>${xmlEsc(prefs.orgName || 'FeedbackAdmin System')}</dc:creator>`
+            + `<dc:creator>${xmlEsc(author || prefs.orgName || 'FeedbackAdmin System')}</dc:creator>`
             + `<dcterms:created xsi:type="dcterms:W3CDTF">${isoNow}</dcterms:created>`
             + `<dcterms:modified xsi:type="dcterms:W3CDTF">${isoNow}</dcterms:modified>`
             + `</cp:coreProperties>`;
@@ -2019,6 +2013,7 @@
             { name: 'docProps/app.xml', data: appXml },
             { name: 'word/document.xml', data: documentXml },
             { name: 'word/styles.xml', data: stylesXml },
+            { name: 'word/settings.xml', data: settingsXml },
             { name: 'word/header1.xml', data: headerXml },
             { name: 'word/footer1.xml', data: footerXml },
             { name: 'word/_rels/document.xml.rels', data: docRelsXml },
@@ -2026,16 +2021,11 @@
         ];
 
         const zipBytes = buildZipBytes(zipFiles);
-        const safeName = String(reportTitle || 'academic_report')
-            .replace(/[\\/:*?"<>|]/g, '')
-            .replace(/\s+/g, '_')
-            .slice(0, 60);
-        const dateStamp = new Date().toISOString().slice(0, 10);
 
         return {
             blob: new Blob([zipBytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
             bytes: zipBytes,
-            filename: `รายงานผลเชิงวิชาการ_${safeName}_${dateStamp}.docx`
+            filename: `${details.fileName}.docx`
         };
     }
 

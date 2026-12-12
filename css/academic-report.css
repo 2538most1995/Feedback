@@ -16,6 +16,7 @@
     --acad-bar-high: #0F766E;
     --acad-bar-low: #B45309;
     --acad-bar-track: #E2E8F0;
+    --studio-topbar-height: 56px;
     --acad-font-doc: 'Sarabun', 'TH Sarabun New', 'TH SarabunPSK', -apple-system, BlinkMacSystemFont, sans-serif;
     --acad-font-ui: 'Prompt', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -253,18 +254,18 @@ body {
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    min-height: calc(100vh - 56px);
+    min-height: calc(100vh - var(--studio-topbar-height));
     position: relative;
 }
 
 .studio-drawer {
-    width: 356px;
+    width: min(370px, 100vw);
     flex-shrink: 0;
     background: #FFFFFF;
     border-right: 1px solid #CBD5E1;
     position: sticky;
-    top: 56px;
-    height: calc(100vh - 56px);
+    top: var(--studio-topbar-height);
+    height: calc(100dvh - var(--studio-topbar-height));
     overflow-y: auto;
     font-family: var(--acad-font-ui);
     box-shadow: 4px 0 24px rgba(15, 23, 42, 0.08);
@@ -349,7 +350,8 @@ body {
     gap: 4px;
 }
 
-.field-item label {
+.field-item label,
+label.field-item {
     font-size: 0.77rem;
     font-weight: 600;
     color: #334155;
@@ -367,6 +369,65 @@ body {
     color: #0F172A;
     background: #FFFFFF;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.drawer-hint,
+.report-edit-note {
+    color: #475569;
+    font-size: 0.77rem;
+    line-height: 1.55;
+}
+
+.report-edit-note {
+    padding: 10px 12px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 8px;
+}
+
+.report-edit-note p + p {
+    margin-top: 5px;
+}
+
+.report-save-status {
+    color: #B91C1C;
+}
+
+.custom-sections {
+    display: grid;
+    gap: 10px;
+}
+
+.custom-sections:empty {
+    display: none;
+}
+
+.custom-section-fields {
+    min-width: 0;
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 10px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+}
+
+.custom-section-fields legend {
+    padding: 0 5px;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.custom-section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.custom-section-actions .studio-btn {
+    padding: 5px 9px;
+    font-size: 0.76rem;
 }
 
 .field-input:focus,
@@ -443,9 +504,14 @@ body {
     line-height: 1.5;
 }
 
-.print-tip-box strong {
-    display: block;
+.print-tip-box summary {
+    cursor: pointer;
+    font-weight: 600;
     margin-bottom: 3px;
+}
+
+.print-tip-box p {
+    margin-top: 6px;
 }
 
 /* Preview Canvas Area */
@@ -506,6 +572,7 @@ body {
     font-size: 11.2pt;
     line-height: 1.62;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
 /* Screen visual divider between cover and body */
@@ -600,6 +667,7 @@ body {
     line-height: 1.58;
     max-width: 145mm;
     margin: 0 auto;
+    white-space: pre-line;
 }
 
 .acad-cover-meta-card {
@@ -709,6 +777,15 @@ body {
     gap: 2mm 6mm;
 }
 
+.acad-inline-description {
+    margin-bottom: 2mm;
+    white-space: pre-line;
+}
+
+.acad-authored-text {
+    white-space: pre-line;
+}
+
 /* ---- DOCUMENT SECTIONS & TYPOGRAPHY ---- */
 .acad-section {
     margin-bottom: 7.5mm;
@@ -732,6 +809,7 @@ body {
     display: inline-block;
     font-weight: 700;
     color: var(--acad-primary);
+    flex-shrink: 0;
 }
 
 .acad-subheading {
@@ -1174,7 +1252,7 @@ body.theme-mono .acad-level-tag {
     .studio-drawer {
         position: fixed;
         left: 0;
-        top: 56px;
+        top: var(--studio-topbar-height);
         bottom: 0;
         height: auto;
         z-index: 120;
@@ -1191,6 +1269,29 @@ body.theme-mono .acad-level-tag {
 }
 
 @media screen and (max-width: 720px) {
+    .studio-topbar {
+        padding: 8px 12px;
+        gap: 8px;
+    }
+
+    .studio-topbar-left {
+        flex-basis: 100%;
+    }
+
+    .studio-topbar-actions {
+        gap: 6px;
+    }
+
+    .studio-topbar-actions .studio-btn {
+        font-size: 0.72rem;
+        gap: 5px;
+        padding: 6px 8px;
+    }
+
+    .studio-word-format {
+        display: none;
+    }
+
     .acad-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1249,7 +1350,6 @@ body.theme-mono .acad-level-tag {
 
     .acad-cover {
         min-height: 248mm;
-        max-height: 254mm;
         padding: 6mm 2mm 5mm;
         break-after: page;
         page-break-after: always;
@@ -1265,9 +1365,10 @@ body.theme-mono .acad-level-tag {
     .acad-kpi-grid,
     .acad-figure,
     .acad-demo-mini-card,
-    .acad-callout,
     .acad-reliability-box,
-    .acad-signoff-section {
+    .acad-custom-section-short,
+    .acad-signoff-section,
+    .acad-doc-colophon {
         break-inside: avoid;
         page-break-inside: avoid;
     }
@@ -1283,6 +1384,11 @@ body.theme-mono .acad-level-tag {
     table.acad-table tr {
         break-inside: avoid;
         page-break-inside: avoid;
+    }
+
+    table.acad-table tbody.keep-group {
+        break-inside: auto;
+        page-break-inside: auto;
     }
 
     .acad-paragraph {
