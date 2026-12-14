@@ -2,6 +2,23 @@
 // /Applications/MAMP/htdocs/Feedback/api/responses.php
 require_once 'config.php';
 
+// The study group is a survey answer, including for responses collected before this column existed.
+const RESPONSE_SUMMARY_SQL = "
+    SELECT r.*, s.title AS survey_title,
+        (SELECT AVG(rating_value) FROM response_answers WHERE response_id = r.id) AS avg_rating,
+        (SELECT TRIM(a.text_value)
+         FROM response_answers a
+         JOIN survey_questions q ON q.id = a.question_id
+         JOIN survey_sections sec ON sec.id = q.section_id AND sec.survey_id = r.survey_id
+         WHERE a.response_id = r.id AND q.question_text LIKE '%กลุ่มเรียน%'
+           AND (q.question_type IN ('dropdown', 'radio', 'checkbox')
+                OR (q.question_type = 'text' AND (TRIM(q.question_text) LIKE 'กลุ่มเรียน%'
+                    OR TRIM(q.question_text) LIKE '%กลุ่มเรียน')))
+           AND TRIM(a.text_value) <> ''
+         ORDER BY (TRIM(q.question_text) = 'กลุ่มเรียน') DESC, sec.sort_order, q.sort_order, a.id
+         LIMIT 1) AS study_group
+    FROM responses r JOIN surveys s ON s.id = r.survey_id";
+
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'POST') {
@@ -70,7 +87,7 @@ if ($method === 'POST') {
     
     if (isset($_GET['id'])) {
         $id = (int)$_GET['id'];
-        $stmt = $pdo->prepare("SELECT r.*, s.title as survey_title FROM responses r JOIN surveys s ON r.survey_id = s.id WHERE r.id = ?");
+        $stmt = $pdo->prepare(RESPONSE_SUMMARY_SQL . " WHERE r.id = ?");
         $stmt->execute([$id]);
         $response = $stmt->fetch();
         
@@ -110,27 +127,33 @@ if ($method === 'POST') {
         }
         
         jsonResponse($response);
-    } elseif (isset($_GET['survey_id'])) {
-        $survey_id = (int)$_GET['survey_id'];
-        $stmt = $pdo->prepare("SELECT r.*, s.title as survey_title,
-            (SELECT AVG(rating_value) FROM response_answers WHERE response_id = r.id AND rating_value IS NOT NULL) as avg_rating
-            FROM responses r 
-            JOIN surveys s ON r.survey_id = s.id 
-            WHERE r.survey_id = ? 
-            ORDER BY r.submitted_at DESC");
-        $stmt->execute([$survey_id]);
-        $rows = $stmt->fetchAll();
-        foreach ($rows as &$row) {
-            $row['avg_rating'] = $row['avg_rating'] !== null ? round((float)$row['avg_rating'], 2) : null;
-        }
-        jsonResponse($rows);
     } else {
-        // All recent responses
-        $stmt = $pdo->query("SELECT r.*, s.title as survey_title,
-            (SELECT AVG(rating_value) FROM response_answers WHERE response_id = r.id AND rating_value IS NOT NULL) as avg_rating
-            FROM responses r 
-            JOIN surveys s ON r.survey_id = s.id 
-            ORDER BY r.submitted_at DESC LIMIT 300");
+        $sql = RESPONSE_SUMMARY_SQL;
+        $params = [];
+        if (isset($_GET['survey_id'])) {
+            $sql .= " WHERE r.survey_id = ?";
+            $params[] = (int)$_GET['survey_id'];
+        }
+
+        $keyword = $_GET['search'] ?? '';
+        if (!is_string($keyword)) {
+            jsonResponse(null, 400, "คำค้นไม่ถูกต้อง");
+        }
+        $keyword = trim($keyword);
+        if ($keyword !== '') {
+            // Match literal substrings, preserving Thai tone marks even on accent-insensitive databases.
+            $fields = ($_GET['group_only'] ?? '') === '1'
+                ? "study_group"
+                : "CONCAT_WS(CHAR(10 USING utf8mb4), study_group, survey_title, gender, age_range, role, respondent_name)";
+            $sql .= " HAVING LOCATE(CAST(LOWER(?) AS BINARY), LOWER($fields)) > 0";
+            $params[] = $keyword;
+        }
+        $sql .= " ORDER BY r.submitted_at DESC, r.id DESC";
+        if (!isset($_GET['survey_id']) && $keyword === '') {
+            $sql .= " LIMIT 300";
+        }
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
         $rows = $stmt->fetchAll();
         foreach ($rows as &$row) {
             $row['avg_rating'] = $row['avg_rating'] !== null ? round((float)$row['avg_rating'], 2) : null;
@@ -235,11 +258,7 @@ if ($method === 'POST') {
 
         $pdo->commit();
 
-        $stmtUpdated = $pdo->prepare("SELECT r.*, s.title as survey_title,
-            (SELECT AVG(rating_value) FROM response_answers WHERE response_id = r.id AND rating_value IS NOT NULL) as avg_rating
-            FROM responses r
-            JOIN surveys s ON r.survey_id = s.id
-            WHERE r.id = ?");
+        $stmtUpdated = $pdo->prepare(RESPONSE_SUMMARY_SQL . " WHERE r.id = ?");
         $stmtUpdated->execute([$id]);
         $updated = $stmtUpdated->fetch();
         if ($updated) {

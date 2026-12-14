@@ -16,7 +16,7 @@
         }
         .search-box {
             position: relative;
-            max-width: 300px;
+            max-width: 340px;
             width: 100%;
         }
         .search-box i {
@@ -29,6 +29,64 @@
         .search-box input {
             padding-left: 36px;
             width: 100%;
+        }
+        .group-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .group-filter input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+        .study-group {
+            min-width: 10rem;
+            color: var(--primary-dark);
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+        .table-responsive { container-type: inline-size; }
+        @container (max-width: 1100px) {
+            th, td { padding-inline: 8px; }
+        }
+        @media (max-width: 768px) {
+            .header-left { flex-basis: 100%; }
+        }
+        @container (max-width: 830px) {
+            .table-responsive table, #responsesTableBody {
+                display: block;
+                min-width: 0;
+            }
+            .table-responsive thead { display: none; }
+            #responsesTableBody tr {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                padding: 14px 0;
+                border-top: 1px solid var(--border);
+            }
+            #responsesTableBody td {
+                padding: 0;
+                border: 0;
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+            #responsesTableBody td:first-child:not([colspan]) { display: none; }
+            #responsesTableBody td[colspan], #responsesTableBody .survey-title,
+            #responsesTableBody .study-group, #responsesTableBody td:last-child {
+                grid-column: 1 / -1;
+            }
+            #responsesTableBody td[data-label]::before {
+                content: attr(data-label);
+                display: block;
+                font-size: 0.8rem;
+                font-weight: 500;
+                color: var(--text-light);
+            }
+            #responsesTableBody td[data-label] { text-align: left !important; }
         }
         .response-detail-section {
             background: #F8FAFC;
@@ -341,8 +399,12 @@
                         </div>
                         <div class="search-box">
                             <i class="fas fa-search"></i>
-                            <input type="text" id="searchKeyword" class="form-control" placeholder="ค้นหาบทบาท, เพศ, ข้อความ..." oninput="filterResponsesTable()">
+                            <input type="search" id="searchKeyword" class="form-control" aria-label="ค้นหาผู้ตอบแบบประเมิน" placeholder="ค้นหากลุ่มเรียน บทบาท เพศ หรือชื่อ..." oninput="loadResponses(250)">
                         </div>
+                        <label class="group-filter">
+                            <input type="checkbox" id="groupOnly" onchange="loadResponses()">
+                            เฉพาะกลุ่มเรียน
+                        </label>
                         <button class="btn btn-outline" onclick="loadResponses()" title="รีเฟรช">
                             <i class="fas fa-sync-alt"></i>
                         </button>
@@ -354,6 +416,7 @@
                                 <tr>
                                     <th style="width: 60px; text-align:center;">ลำดับ</th>
                                     <th>แบบประเมิน</th>
+                                    <th>กลุ่มเรียน</th>
                                     <th>เพศ</th>
                                     <th>อายุ</th>
                                     <th>บทบาท / ผู้ตอบ</th>
@@ -364,7 +427,7 @@
                             </thead>
                             <tbody id="responsesTableBody">
                                 <tr>
-                                    <td colspan="8" style="padding: 16px 20px;">
+                                    <td colspan="9" style="padding: 16px 20px;">
                                         <div class="skeleton-row"><div class="skeleton skeleton-title" style="width: 50%;"></div></div>
                                         <div class="skeleton-row"><div class="skeleton skeleton-title" style="width: 65%;"></div></div>
                                         <div class="skeleton-row"><div class="skeleton skeleton-title" style="width: 40%;"></div></div>
@@ -426,6 +489,8 @@
     <script src="js/admin.js?v=2.3"></script>
     <script>
         let allResponses = [];
+        let searchTimer;
+        let responseRequest = 0;
         let surveysList = [];
         let selectedSurveyId = null;
         let responseCombobox = null;
@@ -481,56 +546,60 @@
             }
         }
 
-        async function loadResponses() {
+        function loadResponses(delay = 0) {
+            clearTimeout(searchTimer);
+            const request = ++responseRequest;
+            allResponses = [];
             const tbody = document.getElementById('responsesTableBody');
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="8" style="padding: 16px 20px;">
+                    <td colspan="9" style="padding: 16px 20px;">
                         <div class="skeleton-row"><div class="skeleton skeleton-title" style="width: 50%;"></div></div>
                         <div class="skeleton-row"><div class="skeleton skeleton-title" style="width: 65%;"></div></div>
                         <div class="skeleton-row"><div class="skeleton skeleton-title" style="width: 40%;"></div></div>
                     </td>
                 </tr>`;
 
-            try {
-                const endpoint = selectedSurveyId ? `../api/responses.php?survey_id=${selectedSurveyId}` : `../api/responses.php`;
-                const res = await api(endpoint);
-                if (res && res.success) {
-                    allResponses = res.data || [];
-                    filterResponsesTable();
-                } else {
-                    tbody.innerHTML = `<tr><td colspan="8">${getEmptyStateHtml({ icon: 'fas fa-exclamation-triangle', title: 'ไม่สามารถโหลดข้อมูลได้', desc: res ? res.message : '', actionText: 'ลองใหม่', actionOnClick: 'loadResponses()', actionIcon: 'fas fa-redo' })}</td></tr>`;
-                }
-            } catch (err) {
-                console.error(err);
-                tbody.innerHTML = `<tr><td colspan="8">${getEmptyStateHtml({ icon: 'fas fa-wifi', title: 'เกิดข้อผิดพลาดในการเชื่อมต่อ', desc: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้', actionText: 'ลองใหม่', actionOnClick: 'loadResponses()', actionIcon: 'fas fa-redo' })}</td></tr>`;
-            }
+            searchTimer = setTimeout(() => fetchResponses(request), delay);
         }
 
-        function filterResponsesTable() {
-            const keyword = (document.getElementById('searchKeyword').value || '').toLowerCase().trim();
-            const filtered = allResponses.filter(r => {
-                if (!keyword) return true;
-                return (r.survey_title && r.survey_title.toLowerCase().includes(keyword)) ||
-                       (r.gender && r.gender.toLowerCase().includes(keyword)) ||
-                       (r.age_range && r.age_range.toLowerCase().includes(keyword)) ||
-                       (r.role && r.role.toLowerCase().includes(keyword)) ||
-                       (r.respondent_name && r.respondent_name.toLowerCase().includes(keyword));
-            });
-
-            renderTable(filtered);
+        async function fetchResponses(request) {
+            const tbody = document.getElementById('responsesTableBody');
+            const params = new URLSearchParams();
+            const search = document.getElementById('searchKeyword');
+            const keyword = search.value.trim();
+            const groupOnly = document.getElementById('groupOnly').checked;
+            search.placeholder = groupOnly ? 'พิมพ์ชื่อกลุ่มเรียน...' : 'ค้นหากลุ่มเรียน บทบาท เพศ หรือชื่อ...';
+            if (selectedSurveyId) params.set('survey_id', selectedSurveyId);
+            if (keyword) params.set('search', keyword);
+            if (groupOnly) params.set('group_only', '1');
+            try {
+                const res = await api(`../api/responses.php?${params}`);
+                if (request !== responseRequest) return;
+                if (res && res.success) {
+                    allResponses = res.data || [];
+                    renderTable(allResponses);
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="9">${getEmptyStateHtml({ icon: 'fas fa-exclamation-triangle', title: 'ไม่สามารถโหลดข้อมูลได้', desc: res ? res.message : '', actionText: 'ลองใหม่', actionOnClick: 'loadResponses()', actionIcon: 'fas fa-redo' })}</td></tr>`;
+                }
+            } catch (err) {
+                if (request !== responseRequest) return;
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="9">${getEmptyStateHtml({ icon: 'fas fa-wifi', title: 'เกิดข้อผิดพลาดในการเชื่อมต่อ', desc: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้', actionText: 'ลองใหม่', actionOnClick: 'loadResponses()', actionIcon: 'fas fa-redo' })}</td></tr>`;
+            }
         }
 
         function renderTable(list) {
             const tbody = document.getElementById('responsesTableBody');
             if (!list || list.length === 0) {
+                const searching = document.getElementById('searchKeyword').value.trim();
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="8">
+                        <td colspan="9">
                             <div class="empty-state-box">
                                 <i class="fas fa-inbox"></i>
-                                <h3>ยังไม่มีข้อมูลผู้ตอบแบบประเมิน</h3>
-                                <p>เมื่อมีผู้ทำแบบประเมิน ข้อมูลคำตอบจะปรากฏที่นี่</p>
+                                <h3>${searching ? 'ไม่พบคำตอบที่ตรงกับคำค้น' : 'ยังไม่มีข้อมูลผู้ตอบแบบประเมิน'}</h3>
+                                <p>${searching ? 'ลองเปลี่ยนคำค้นหรือแบบประเมินที่เลือก' : 'เมื่อมีผู้ทำแบบประเมิน ข้อมูลคำตอบจะปรากฏที่นี่'}</p>
                             </div>
                         </td>
                     </tr>`;
@@ -542,20 +611,21 @@
                 return `
                     <tr>
                         <td style="text-align:center; font-weight:600; color:var(--text-light);">${idx + 1}</td>
-                        <td style="font-weight:500;">${escapeHtml(r.survey_title || 'แบบประเมิน')}</td>
-                        <td>${escapeHtml(r.gender || '-')}</td>
-                        <td>${escapeHtml(r.age_range || '-')}</td>
-                        <td>
-                            <span style="background:#F1F5F9; color:#334155; padding:3px 8px; border-radius:6px; font-size:0.85rem; font-weight:500;">
+                        <td class="survey-title" style="font-weight:500;">${escapeHtml(r.survey_title || 'แบบประเมิน')}</td>
+                        <td class="study-group" data-label="กลุ่มเรียน">${escapeHtml(r.study_group || 'ไม่ระบุ')}</td>
+                        <td data-label="เพศ">${escapeHtml(r.gender || '-')}</td>
+                        <td data-label="อายุ">${escapeHtml(r.age_range || '-')}</td>
+                        <td data-label="บทบาท / ผู้ตอบ">
+                            <span style="display:inline-block; background:#F1F5F9; color:#334155; padding:3px 8px; border-radius:6px; font-size:0.85rem; font-weight:500;">
                                 ${escapeHtml(r.role || r.respondent_name || 'ทั่วไป')}
                             </span>
                         </td>
-                        <td style="text-align:center;">
+                        <td data-label="คะแนนเฉลี่ย" style="text-align:center;">
                             ${avg !== '-' ? `
                                 <span style="color:#D97706; font-weight:600;"><i class="fas fa-star" style="font-size:0.8rem;"></i> ${avg}</span>
                             ` : `<span style="color:var(--text-light);">-</span>`}
                         </td>
-                        <td style="font-size:0.85rem; color:var(--text-light);">${formatThaiDateTime(r.submitted_at)}</td>
+                        <td data-label="วันที่ตอบ" style="font-size:0.85rem; color:var(--text-light);">${formatThaiDateTime(r.submitted_at)}</td>
                         <td style="text-align:center;">
                             <div style="display:inline-flex; gap:4px;">
                                 <button type="button" class="btn-icon" title="ดูรายละเอียดคำตอบ" aria-label="ดูรายละเอียดคำตอบ" onclick="viewDetail(${r.id})">
@@ -634,6 +704,7 @@
                             <span><strong>เพศ:</strong> ${escapeHtml(r.gender || '-')}</span>
                             <span><strong>อายุ:</strong> ${escapeHtml(r.age_range || '-')}</span>
                             <span><strong>บทบาท:</strong> ${escapeHtml(r.role || '-')}</span>
+                            <span><strong>กลุ่มเรียน:</strong> ${escapeHtml(r.study_group || 'ไม่ระบุ')}</span>
                             <span><strong>วันที่ตอบ:</strong> ${formatThaiDateTime(r.submitted_at)}</span>
                         </div>
                     </div>
@@ -646,7 +717,16 @@
         }
 
         async function deleteResponse(id) {
-            if (!confirm('คุณแน่ใจหรือไม่ว่าต้องการลบคำตอบนี้? ข้อมูลจะไม่สามารถกู้คืนได้')) {
+            const row = allResponses.find(r => Number(r.id) === id);
+            if (!row) return;
+            const message = [
+                `ยืนยันการลบคำตอบ #${id} ของแบบประเมินนี้หรือไม่?`,
+                row.survey_title,
+                `กลุ่มเรียน: ${row.study_group || 'ไม่ระบุ'}`,
+                `วันที่ตอบ: ${formatThaiDateTime(row.submitted_at)}`,
+                'เมื่อลบแล้วจะไม่สามารถกู้คืนได้'
+            ].join('\n');
+            if (!confirm(message)) {
                 return;
             }
 
@@ -654,8 +734,7 @@
                 const res = await api(`../api/responses.php?id=${id}`, 'DELETE');
                 if (res && res.success) {
                     showToast('ลบคำตอบเรียบร้อยแล้ว', 'success');
-                    allResponses = allResponses.filter(r => r.id != id);
-                    filterResponsesTable();
+                    loadResponses();
                 } else {
                     showToast(res ? res.message : 'ไม่สามารถลบคำตอบได้', 'error');
                 }
@@ -750,6 +829,7 @@
                         <div style="font-weight:700; color:var(--primary-dark); margin-bottom:4px;">${escapeHtml(r.survey_title || 'แบบประเมิน')}</div>
                         <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.84rem; color:#475569;">
                             <span><strong>รหัสคำตอบ:</strong> #${escapeHtml(r.id)}</span>
+                            <span><strong>กลุ่มเรียน:</strong> ${escapeHtml(r.study_group || 'ไม่ระบุ')}</span>
                             <span><strong>วันที่ตอบ:</strong> ${formatThaiDateTime(r.submitted_at)}</span>
                         </div>
                 `;
@@ -999,14 +1079,7 @@
             try {
                 const res = await api('../api/responses.php', 'PUT', payload);
                 if (res && res.success) {
-                    const updated = res.data;
-                    if (updated) {
-                        const idx = allResponses.findIndex(item => item.id == updated.id);
-                        if (idx !== -1) {
-                            allResponses[idx] = { ...allResponses[idx], ...updated };
-                        }
-                    }
-                    filterResponsesTable();
+                    loadResponses();
                     closeEditDialog();
                     showToast(res.message || 'บันทึกการแก้ไขคำตอบเรียบร้อยแล้ว', 'success');
                 } else {
@@ -1045,6 +1118,7 @@
             return allResponses.map((r, idx) => ({
                 'ลำดับ': idx + 1,
                 'แบบประเมิน': r.survey_title || '-',
+                'กลุ่มเรียน': r.study_group || 'ไม่ระบุ',
                 'เพศ': r.gender || '-',
                 'อายุ': r.age_range || '-',
                 'บทบาท/ผู้ตอบ': r.role || '-',
