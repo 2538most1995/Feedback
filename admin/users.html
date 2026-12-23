@@ -3,20 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>จัดการผู้ใช้และเปลี่ยนรหัสผ่าน - ระบบประเมินความพึงพอใจ</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css?v=2.3">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/admin.css?v=2.6">
     <style>
         .users-grid {
             display: grid;
-            grid-template-columns: 380px 1fr;
+            grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
             gap: 24px;
             align-items: start;
         }
-        @media (max-width: 1024px) {
+        .users-grid > .card {
+            min-width: 0;
+        }
+        @media (max-width: 1180px) {
             .users-grid {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr);
             }
         }
         .user-badge {
@@ -27,15 +35,16 @@
             border-radius: 999px;
             font-size: 0.78rem;
             font-weight: 600;
+            white-space: nowrap;
         }
         .badge-admin {
             background: #EEF2FF;
-            color: #4F46E5;
+            color: #4338CA;
             border: 1px solid #C7D2FE;
         }
         .badge-current {
             background: #ECFDF5;
-            color: #059669;
+            color: #047857;
             border: 1px solid #A7F3D0;
         }
         .table-user-cell {
@@ -56,6 +65,61 @@
             font-size: 0.95rem;
             flex-shrink: 0;
             box-shadow: var(--shadow-sm);
+        }
+        .users-table-wrap table {
+            min-width: 0;
+            width: 100%;
+        }
+        @media (max-width: 768px) {
+            .users-table-wrap table,
+            .users-table-wrap tbody,
+            .users-table-wrap tr,
+            .users-table-wrap td {
+                display: block;
+                width: 100%;
+            }
+            .users-table-wrap thead {
+                display: none;
+            }
+            .users-table-wrap tbody tr {
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 12px;
+                background: #FFFFFF;
+                box-shadow: var(--shadow-sm);
+            }
+            .users-table-wrap tbody td {
+                padding: 6px 0;
+                border-bottom: none;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                text-align: right;
+            }
+            .users-table-wrap tbody td:first-child {
+                padding-top: 0;
+                padding-bottom: 10px;
+                margin-bottom: 6px;
+                border-bottom: 1px solid #F1F5F9;
+                justify-content: flex-start;
+                text-align: left;
+            }
+            .users-table-wrap tbody td[data-label]::before {
+                content: attr(data-label);
+                font-size: 0.78rem;
+                font-weight: 600;
+                color: var(--text-light);
+                text-align: left;
+                flex-shrink: 0;
+            }
+            .users-table-wrap tbody td:last-child {
+                padding-top: 10px;
+                margin-top: 6px;
+                border-top: 1px solid #F1F5F9;
+                justify-content: flex-end;
+            }
         }
     </style>
 </head>
@@ -87,8 +151,8 @@
                 <a href="users.html" class="nav-item active">
                     <i class="fas fa-user-cog"></i> จัดการผู้ใช้
                 </a>
-                <a href="../index.html" class="nav-item" target="_blank" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
-                    <i class="fas fa-external-link-alt"></i> ดูหน้าเว็บประเมิน
+                <a href="../index.html" class="nav-item" target="_blank" rel="noopener noreferrer" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
+                    <i class="fas fa-external-link-alt" aria-hidden="true"></i> ดูหน้าเว็บประเมิน
                 </a>
             </nav>
             
@@ -98,8 +162,8 @@
                     <div class="user-name" id="sidebarUserName">แอดมิน ระบบ</div>
                     <div class="user-role">ผู้ดูแลระบบ</div>
                 </div>
-                <button class="logout-btn" onclick="logout()" title="ออกจากระบบ">
-                    <i class="fas fa-sign-out-alt"></i>
+                <button type="button" class="logout-btn" onclick="logout()" title="ออกจากระบบ" aria-label="ออกจากระบบ">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
                 </button>
             </div>
         </aside>
@@ -108,8 +172,8 @@
         <main class="main-content">
             <header class="top-header">
                 <div class="header-left">
-                    <button class="mobile-toggle" id="mobileToggle">
-                        <i class="fas fa-bars"></i>
+                    <button type="button" class="mobile-toggle" id="mobileToggle" aria-label="เปิดเมนูนำทาง">
+                        <i class="fas fa-bars" aria-hidden="true"></i>
                     </button>
                     <h1 class="page-title">จัดการผู้ดูแลระบบและบัญชีผู้ใช้</h1>
                 </div>
@@ -169,8 +233,8 @@
                                 <div class="input-icon-wrapper">
                                     <input type="password" id="myCurrentPassword" class="form-control" placeholder="ระบุรหัสผ่านปัจจุบันเพื่อยืนยัน" autocomplete="current-password">
                                     <i class="fas fa-lock input-icon"></i>
-                                    <button type="button" class="password-toggle" onclick="togglePasswordVisibility('myCurrentPassword', this)" title="แสดง/ซ่อนรหัสผ่าน">
-                                        <i class="far fa-eye"></i>
+                                    <button type="button" class="password-toggle" onclick="togglePasswordVisibility('myCurrentPassword', this)" title="แสดง/ซ่อนรหัสผ่าน" aria-label="แสดงหรือซ่อนรหัสผ่านปัจจุบัน">
+                                        <i class="far fa-eye" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <div class="invalid-feedback" id="myCurrentPasswordError"></div>
@@ -181,8 +245,8 @@
                                 <div class="input-icon-wrapper">
                                     <input type="password" id="myNewPassword" class="form-control" placeholder="อย่างน้อย 6 ตัวอักษร" autocomplete="new-password">
                                     <i class="fas fa-key input-icon"></i>
-                                    <button type="button" class="password-toggle" onclick="togglePasswordVisibility('myNewPassword', this)" title="แสดง/ซ่อนรหัสผ่าน">
-                                        <i class="far fa-eye"></i>
+                                    <button type="button" class="password-toggle" onclick="togglePasswordVisibility('myNewPassword', this)" title="แสดง/ซ่อนรหัสผ่าน" aria-label="แสดงหรือซ่อนรหัสผ่านใหม่">
+                                        <i class="far fa-eye" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <div class="invalid-feedback" id="myNewPasswordError"></div>
@@ -193,8 +257,8 @@
                                 <div class="input-icon-wrapper">
                                     <input type="password" id="myConfirmPassword" class="form-control" placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง" autocomplete="new-password">
                                     <i class="fas fa-check-double input-icon"></i>
-                                    <button type="button" class="password-toggle" onclick="togglePasswordVisibility('myConfirmPassword', this)" title="แสดง/ซ่อนรหัสผ่าน">
-                                        <i class="far fa-eye"></i>
+                                    <button type="button" class="password-toggle" onclick="togglePasswordVisibility('myConfirmPassword', this)" title="แสดง/ซ่อนรหัสผ่าน" aria-label="แสดงหรือซ่อนการยืนยันรหัสผ่านใหม่">
+                                        <i class="far fa-eye" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <div class="invalid-feedback" id="myConfirmPasswordError"></div>
@@ -228,7 +292,7 @@
                         </div>
 
                         <!-- Users Table Container -->
-                        <div class="table-container" id="usersTableContainer" style="display:none;">
+                        <div class="table-responsive users-table-wrap" id="usersTableContainer" tabindex="0" role="region" aria-label="รายชื่อผู้ดูแลระบบทั้งหมด" style="display:none;">
                             <table class="data-table">
                                 <thead>
                                     <tr>
@@ -261,14 +325,14 @@
     </div>
 
     <!-- Modal: Add Admin User -->
-    <div class="modal-backdrop" id="addUserModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center; padding: 16px;">
-        <div class="card animate-slide-up" style="max-width: 480px; width: 100%; margin: auto; padding: 24px; max-height: 90vh; overflow-y: auto;">
+    <dialog class="admin-native-dialog" id="addUserModal" closedby="any" aria-labelledby="addUserModalTitle">
+        <div class="card animate-slide-up" style="width: min(480px, calc(100vw - 24px)); margin: 0; padding: 24px; max-height: 90vh; overflow-y: auto;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
-                <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary-dark); margin: 0; display: flex; align-items: center; gap: 8px;">
-                    <i class="fas fa-user-plus" style="color: var(--primary);"></i> เพิ่มผู้ดูแลระบบใหม่
-                </h3>
-                <button type="button" onclick="closeAddUserModal()" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-light);">
-                    <i class="fas fa-times"></i>
+                <h2 id="addUserModalTitle" style="font-size: 1.15rem; font-weight: 700; color: var(--primary-dark); margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-user-plus" aria-hidden="true" style="color: var(--primary);"></i> เพิ่มผู้ดูแลระบบใหม่
+                </h2>
+                <button type="button" onclick="closeAddUserModal()" aria-label="ปิดหน้าต่างเพิ่มผู้ดูแลระบบ" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-light); min-width: 36px; min-height: 36px;">
+                    <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -297,8 +361,8 @@
                     <div class="input-icon-wrapper">
                         <input type="password" id="addPassword" class="form-control" required placeholder="อย่างน้อย 6 ตัวอักษร" autocomplete="new-password">
                         <i class="fas fa-lock input-icon"></i>
-                        <button type="button" class="password-toggle" onclick="togglePasswordVisibility('addPassword', this)" title="แสดง/ซ่อนรหัสผ่าน">
-                            <i class="far fa-eye"></i>
+                        <button type="button" class="password-toggle" onclick="togglePasswordVisibility('addPassword', this)" title="แสดง/ซ่อนรหัสผ่าน" aria-label="แสดงหรือซ่อนรหัสผ่านเริ่มต้น">
+                            <i class="far fa-eye" aria-hidden="true"></i>
                         </button>
                     </div>
                     <div class="invalid-feedback" id="addPasswordError"></div>
@@ -315,22 +379,22 @@
                 <div style="display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end;">
                     <button type="button" class="btn btn-outline" onclick="closeAddUserModal()">ยกเลิก</button>
                     <button type="submit" class="btn btn-primary" id="submitAddUserBtn">
-                        <i class="fas fa-check"></i> <span>สร้างบัญชีผู้ใช้</span>
+                        <i class="fas fa-check" aria-hidden="true"></i> <span>สร้างบัญชีผู้ใช้</span>
                     </button>
                 </div>
             </form>
         </div>
-    </div>
+    </dialog>
 
     <!-- Modal: Reset Password for Admin User -->
-    <div class="modal-backdrop" id="resetPasswordModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center; padding: 16px;">
-        <div class="card animate-slide-up" style="max-width: 440px; width: 100%; margin: auto; padding: 24px;">
+    <dialog class="admin-native-dialog" id="resetPasswordModal" closedby="any" aria-labelledby="resetPasswordModalTitle">
+        <div class="card animate-slide-up" style="width: min(440px, calc(100vw - 24px)); margin: 0; padding: 24px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
-                <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary-dark); margin: 0; display: flex; align-items: center; gap: 8px;">
-                    <i class="fas fa-key" style="color: var(--primary);"></i> รีเซ็ตรหัสผ่านผู้ดูแล
-                </h3>
-                <button type="button" onclick="closeResetPasswordModal()" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-light);">
-                    <i class="fas fa-times"></i>
+                <h2 id="resetPasswordModalTitle" style="font-size: 1.15rem; font-weight: 700; color: var(--primary-dark); margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-key" aria-hidden="true" style="color: var(--primary);"></i> รีเซ็ตรหัสผ่านผู้ดูแล
+                </h2>
+                <button type="button" onclick="closeResetPasswordModal()" aria-label="ปิดหน้าต่างรีเซ็ตรหัสผ่าน" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-light); min-width: 36px; min-height: 36px;">
+                    <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -338,7 +402,7 @@
                 <input type="hidden" id="resetUserId">
                 
                 <div class="form-group">
-                    <label class="form-label">ผู้ใช้งานที่จะรีเซ็ตรหัสผ่าน</label>
+                    <span class="form-label">ผู้ใช้งานที่จะรีเซ็ตรหัสผ่าน</span>
                     <div id="resetTargetUsername" style="font-weight: 700; color: var(--primary); font-size: 1.05rem; padding: 8px 12px; background: #EEF2FF; border-radius: 8px;">--</div>
                 </div>
 
@@ -347,8 +411,8 @@
                     <div class="input-icon-wrapper">
                         <input type="password" id="resetNewPassword" class="form-control" required placeholder="อย่างน้อย 6 ตัวอักษร" autocomplete="new-password">
                         <i class="fas fa-lock input-icon"></i>
-                        <button type="button" class="password-toggle" onclick="togglePasswordVisibility('resetNewPassword', this)" title="แสดง/ซ่อนรหัสผ่าน">
-                            <i class="far fa-eye"></i>
+                        <button type="button" class="password-toggle" onclick="togglePasswordVisibility('resetNewPassword', this)" title="แสดง/ซ่อนรหัสผ่าน" aria-label="แสดงหรือซ่อนรหัสผ่านใหม่">
+                            <i class="far fa-eye" aria-hidden="true"></i>
                         </button>
                     </div>
                     <div class="invalid-feedback" id="resetNewPasswordError"></div>
@@ -357,21 +421,40 @@
                 <div style="display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end;">
                     <button type="button" class="btn btn-outline" onclick="closeResetPasswordModal()">ยกเลิก</button>
                     <button type="submit" class="btn btn-primary" id="submitResetPasswordBtn">
-                        <i class="fas fa-save"></i> <span>ตั้งรหัสผ่านใหม่</span>
+                        <i class="fas fa-save" aria-hidden="true"></i> <span>ตั้งรหัสผ่านใหม่</span>
                     </button>
                 </div>
             </form>
         </div>
-    </div>
+    </dialog>
 
     <!-- Toast Notification Container -->
     <div class="toast-container" id="toastContainer"></div>
 
-    <script src="js/admin.js?v=2.3"></script>
+    <script src="js/admin.js?v=2.6"></script>
     <script>
         let allUsers = [];
 
         document.addEventListener('DOMContentLoaded', async () => {
+            attachDialogLightDismiss(document.getElementById('addUserModal'));
+            attachDialogLightDismiss(document.getElementById('resetPasswordModal'));
+
+            const tbody = document.getElementById('usersTableBody');
+            if (tbody) {
+                tbody.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-action]');
+                    if (!btn || btn.disabled) return;
+                    const userId = parseInt(btn.dataset.userId, 10);
+                    const user = allUsers.find(u => Number(u.id) === userId);
+                    if (!user) return;
+                    if (btn.dataset.action === 'reset-password') {
+                        openResetPasswordModal(user.id, user.username);
+                    } else if (btn.dataset.action === 'delete-user') {
+                        confirmDeleteUser(user.id, user.username);
+                    }
+                });
+            }
+
             await checkAuth();
             loadMyProfile();
             loadUsersList();
@@ -539,14 +622,16 @@
             if (tableContainer) tableContainer.style.display = 'block';
 
             tbody.innerHTML = users.map(u => {
-                const initials = (u.fullname || u.username).substring(0, 2).toUpperCase();
-                const isCurrentBadge = u.is_current ? `<span class="user-badge badge-current"><i class="fas fa-check-circle"></i> บัญชีนี้ (คุณ)</span>` : '';
+                const initials = getAvatarInitials(u.fullname || u.username);
+                const safeUsername = escapeHtml(u.username);
+                const safeId = Number(u.id);
+                const isCurrentBadge = u.is_current ? `<span class="user-badge badge-current"><i class="fas fa-check-circle" aria-hidden="true"></i> บัญชีนี้ (คุณ)</span>` : '';
                 const roleLabel = u.role === 'editor' ? 'เจ้าหน้าที่ (Editor)' : 'ผู้ดูแลระบบ (Admin)';
                 const dateStr = u.created_at ? new Date(u.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
 
                 const deleteBtn = u.is_current 
-                    ? `<button class="btn btn-outline btn-sm" disabled title="ไม่สามารถลบบัญชีของตนเองได้" style="opacity: 0.4;"><i class="fas fa-trash"></i></button>`
-                    : `<button class="btn btn-outline btn-sm text-danger" onclick="confirmDeleteUser(${u.id}, '${escapeHtml(u.username)}')" title="ลบผู้ใช้นี้"><i class="fas fa-trash"></i></button>`;
+                    ? `<button type="button" class="btn btn-outline btn-sm" disabled title="ไม่สามารถลบบัญชีของตนเองได้" aria-label="ไม่สามารถลบบัญชีของตนเองได้" style="opacity: 0.4;"><i class="fas fa-trash" aria-hidden="true"></i></button>`
+                    : `<button type="button" class="btn btn-outline btn-sm text-danger" data-action="delete-user" data-user-id="${safeId}" title="ลบผู้ใช้นี้" aria-label="ลบผู้ใช้ ${safeUsername}"><i class="fas fa-trash" aria-hidden="true"></i></button>`;
 
                 return `
                     <tr>
@@ -554,24 +639,24 @@
                             <div class="table-user-cell">
                                 <div class="user-initials-avatar">${escapeHtml(initials)}</div>
                                 <div>
-                                    <div style="font-weight: 700; color: #1E293B;">${escapeHtml(u.username)}</div>
+                                    <div style="font-weight: 700; color: #1E293B;">${safeUsername}</div>
                                     ${isCurrentBadge}
                                 </div>
                             </div>
                         </td>
-                        <td>
+                        <td data-label="ชื่อ-นามสกุล">
                             <div style="font-weight: 500;">${escapeHtml(u.fullname || '-')}</div>
                         </td>
-                        <td>
-                            <span class="user-badge badge-admin"><i class="fas fa-shield-alt"></i> ${roleLabel}</span>
+                        <td data-label="สถานะ / สิทธิ์">
+                            <span class="user-badge badge-admin"><i class="fas fa-shield-alt" aria-hidden="true"></i> ${roleLabel}</span>
                         </td>
-                        <td>
+                        <td data-label="วันที่สร้าง">
                             <span style="font-size: 0.85rem; color: var(--text-light);">${dateStr}</span>
                         </td>
-                        <td style="text-align: right;">
+                        <td data-label="การจัดการ" style="text-align: right;">
                             <div style="display: inline-flex; gap: 6px;">
-                                <button class="btn btn-outline btn-sm" onclick="openResetPasswordModal(${u.id}, '${escapeHtml(u.username)}')" title="รีเซ็ตรหัสผ่าน">
-                                    <i class="fas fa-key"></i> <span class="hide-mobile">รีเซ็ตรหัส</span>
+                                <button type="button" class="btn btn-outline btn-sm" data-action="reset-password" data-user-id="${safeId}" title="รีเซ็ตรหัสผ่าน" aria-label="รีเซ็ตรหัสผ่านผู้ใช้ ${safeUsername}">
+                                    <i class="fas fa-key" aria-hidden="true"></i> <span>รีเซ็ตรหัส</span>
                                 </button>
                                 ${deleteBtn}
                             </div>
@@ -586,19 +671,19 @@
             const modal = document.getElementById('addUserModal');
             if (!modal) return;
             document.getElementById('addUserForm').reset();
-            modal.classList.add('active');
-            modal.style.display = 'flex';
+            if (typeof modal.showModal === 'function') modal.showModal();
+            else modal.setAttribute('open', '');
             setTimeout(() => {
                 const input = document.getElementById('addUsername');
                 if (input) input.focus();
-            }, 100);
+            }, 60);
         }
 
         function closeAddUserModal() {
             const modal = document.getElementById('addUserModal');
             if (!modal) return;
-            modal.classList.remove('active');
-            modal.style.display = 'none';
+            if (typeof modal.close === 'function' && modal.open) modal.close();
+            else modal.removeAttribute('open');
         }
 
         async function handleAddUserSubmit(e) {
@@ -662,19 +747,19 @@
             document.getElementById('resetPasswordForm').reset();
             document.getElementById('resetUserId').value = userId;
             document.getElementById('resetTargetUsername').textContent = username;
-            modal.classList.add('active');
-            modal.style.display = 'flex';
+            if (typeof modal.showModal === 'function') modal.showModal();
+            else modal.setAttribute('open', '');
             setTimeout(() => {
                 const input = document.getElementById('resetNewPassword');
                 if (input) input.focus();
-            }, 100);
+            }, 60);
         }
 
         function closeResetPasswordModal() {
             const modal = document.getElementById('resetPasswordModal');
             if (!modal) return;
-            modal.classList.remove('active');
-            modal.style.display = 'none';
+            if (typeof modal.close === 'function' && modal.open) modal.close();
+            else modal.removeAttribute('open');
         }
 
         async function handleResetPasswordSubmit(e) {
@@ -714,23 +799,21 @@
             }
         }
 
-        // Delete User
+        // Delete User (using accessible native <dialog> confirmation)
         async function confirmDeleteUser(userId, username) {
-            if (!confirm(`คุณต้องการลบผู้ดูแลระบบ "${username}" ใช่หรือไม่?\nการดำเนินการนี้ไม่สามารถยกเลิกได้`)) {
-                return;
-            }
-
-            try {
-                const res = await api(`../api/users.php?id=${userId}`, 'DELETE');
-                if (res && res.success) {
-                    showToast(`ลบผู้ดูแลระบบ "${username}" สำเร็จ`, 'success');
-                    loadUsersList();
-                } else {
-                    showToast(res ? res.message : 'ไม่สามารถลบผู้ดูแลได้', 'error');
+            showConfirm(`คุณต้องการลบผู้ดูแลระบบ "${username}" ใช่หรือไม่? การดำเนินการนี้ไม่สามารถยกเลิกได้`, async () => {
+                try {
+                    const res = await api(`../api/users.php?id=${userId}`, 'DELETE');
+                    if (res && res.success) {
+                        showToast(`ลบผู้ดูแลระบบ "${username}" สำเร็จ`, 'success');
+                        loadUsersList();
+                    } else {
+                        showToast(res ? res.message : 'ไม่สามารถลบผู้ดูแลได้', 'error');
+                    }
+                } catch (err) {
+                    console.error('Delete user error:', err);
                 }
-            } catch (err) {
-                console.error('Delete user error:', err);
-            }
+            });
         }
     </script>
 </body>

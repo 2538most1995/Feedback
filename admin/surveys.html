@@ -2,10 +2,16 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>จัดการแบบประเมิน - ระบบประเมินความพึงพอใจ</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css?v=2.5">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/admin.css?v=2.6">
     <style>
         .action-bar {
             display: flex;
@@ -39,12 +45,24 @@
         }
         .action-buttons {
             display: flex;
-            gap: 6px;
+            gap: 5px;
             align-items: center;
+            flex-wrap: nowrap;
+        }
+        .survey-cat-pill {
+            display: inline-block;
+            max-width: 150px;
+            font-size: 0.78rem;
+            line-height: 1.35;
+            background: #F1F5F9;
+            color: #334155;
+            padding: 4px 9px;
+            border-radius: 6px;
+            font-weight: 500;
         }
         .btn-icon {
-            width: 34px;
-            height: 34px;
+            width: 32px;
+            height: 32px;
             border-radius: 8px;
             display: inline-flex;
             align-items: center;
@@ -55,13 +73,112 @@
             cursor: pointer;
             transition: all 0.2s ease;
             text-decoration: none;
-            font-size: 0.875rem;
+            font-size: 0.85rem;
         }
         .btn-icon:hover {
             background: var(--bg);
             border-color: var(--primary);
             color: var(--primary);
             transform: translateY(-1px);
+        }
+        .surveys-inline-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .survey-count-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            min-height: 32px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 700;
+        }
+        .surveys-table-wrap th,
+        .surveys-table-wrap td {
+            padding: 12px 10px;
+        }
+        .surveys-table-wrap td:first-child {
+            max-width: 320px;
+        }
+        @media (max-width: 768px) {
+            .action-bar .surveys-inline-actions {
+                display: none !important;
+            }
+            .surveys-table-wrap td:first-child {
+                max-width: none;
+            }
+            .surveys-table-wrap table {
+                min-width: 0;
+                width: 100%;
+            }
+            .surveys-table-wrap table,
+            .surveys-table-wrap tbody,
+            .surveys-table-wrap tr,
+            .surveys-table-wrap td {
+                display: block;
+                width: 100%;
+            }
+            .surveys-table-wrap thead {
+                display: none;
+            }
+            .surveys-table-wrap tbody tr {
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 14px;
+                margin-bottom: 12px;
+                background: #FFFFFF;
+                box-shadow: var(--shadow-sm);
+            }
+            .surveys-table-wrap tbody td {
+                padding: 6px 0;
+                border-bottom: none;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                text-align: right !important;
+            }
+            .surveys-table-wrap tbody td:first-child {
+                padding-top: 0;
+                padding-bottom: 10px;
+                margin-bottom: 6px;
+                border-bottom: 1px solid #F1F5F9;
+                text-align: left !important;
+                display: block;
+            }
+            .surveys-table-wrap tbody td[data-label]::before {
+                content: attr(data-label);
+                font-size: 0.78rem;
+                font-weight: 600;
+                color: var(--text-light);
+                text-align: left;
+                flex-shrink: 0;
+            }
+            .surveys-table-wrap tbody td:last-child {
+                padding-top: 10px;
+                margin-top: 6px;
+                border-top: 1px solid #F1F5F9;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .surveys-table-wrap tbody td:last-child::before {
+                margin-bottom: 4px;
+            }
+            .surveys-table-wrap .action-buttons {
+                justify-content: flex-start !important;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .surveys-table-wrap .btn-icon {
+                width: 38px;
+                height: 38px;
+            }
+            .survey-cat-pill {
+                max-width: none;
+            }
         }
         .btn-icon.btn-preview:hover {
             color: #0284C7;
@@ -203,8 +320,8 @@
                 <a href="users.html" class="nav-item">
                     <i class="fas fa-user-cog"></i> จัดการผู้ใช้
                 </a>
-                <a href="../index.html" class="nav-item" target="_blank" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
-                    <i class="fas fa-external-link-alt"></i> ดูหน้าเว็บประเมิน
+                <a href="../index.html" class="nav-item" target="_blank" rel="noopener noreferrer" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
+                    <i class="fas fa-external-link-alt" aria-hidden="true"></i> ดูหน้าเว็บประเมิน
                 </a>
             </nav>
             <div class="sidebar-footer">
@@ -213,8 +330,8 @@
                     <div class="user-name">แอดมิน ระบบ</div>
                     <div class="user-role">ผู้ดูแลระบบ</div>
                 </div>
-                <button class="logout-btn" onclick="logout()" title="ออกจากระบบ">
-                    <i class="fas fa-sign-out-alt"></i>
+                <button type="button" class="logout-btn" onclick="logout()" title="ออกจากระบบ" aria-label="ออกจากระบบ">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
                 </button>
             </div>
         </aside>
@@ -224,8 +341,8 @@
             <!-- Header -->
             <header class="top-header">
                 <div class="header-left">
-                    <button class="mobile-toggle" id="mobileToggle">
-                        <i class="fas fa-bars"></i>
+                    <button type="button" class="mobile-toggle" id="mobileToggle" aria-label="เปิดเมนูนำทาง">
+                        <i class="fas fa-bars" aria-hidden="true"></i>
                     </button>
                     <h1 class="page-title">จัดการแบบประเมิน</h1>
                 </div>
@@ -234,35 +351,35 @@
                 </div>
             </header>
 
-            <div class="content-area animate-fade">
+            <div class="content-area animate-fade has-sticky-bar">
                 <div class="card">
                     <div class="action-bar">
                         <div class="filter-group">
                             <div class="search-box">
-                                <i class="fas fa-search"></i>
-                                <input type="text" id="searchInput" class="form-control" placeholder="ค้นหาแบบประเมิน..." oninput="filterSurveys()">
+                                <i class="fas fa-search" aria-hidden="true"></i>
+                                <input type="text" id="searchInput" class="form-control" aria-label="ค้นหาแบบประเมิน" placeholder="ค้นหาแบบประเมิน..." oninput="filterSurveys()">
                             </div>
-                            <select class="form-control" id="statusFilter" style="width: auto;" onchange="filterSurveys()">
+                            <select class="form-control" id="statusFilter" aria-label="กรองตามสถานะแบบประเมิน" style="width: auto;" onchange="filterSurveys()">
                                 <option value="all">สถานะทั้งหมด</option>
                                 <option value="published">เผยแพร่</option>
                                 <option value="draft">ร่าง</option>
                                 <option value="closed">ปิดรับการประเมิน</option>
                             </select>
-                            <button class="btn btn-outline" onclick="loadSurveys()" title="รีเฟรชข้อมูล" style="padding: 8px 12px;">
-                                <i class="fas fa-sync-alt"></i>
+                            <button type="button" class="btn btn-outline" onclick="loadSurveys()" title="รีเฟรชข้อมูล" aria-label="รีเฟรชข้อมูลแบบประเมิน" style="padding: 8px 12px;">
+                                <i class="fas fa-sync-alt" aria-hidden="true"></i>
                             </button>
                         </div>
-                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                            <button class="btn btn-outline" onclick="openImportModal()">
-                                <i class="fas fa-file-import"></i> นำเข้าแบบประเมิน
+                        <div class="surveys-inline-actions">
+                            <button type="button" class="btn btn-outline" onclick="openImportModal()">
+                                <i class="fas fa-file-import" aria-hidden="true"></i> นำเข้าแบบประเมิน
                             </button>
                             <a href="survey-edit.html" class="btn btn-primary">
-                                <i class="fas fa-plus"></i> สร้างแบบประเมินใหม่
+                                <i class="fas fa-plus" aria-hidden="true"></i> สร้างแบบประเมินใหม่
                             </a>
                         </div>
                     </div>
 
-                    <div class="table-responsive">
+                    <div class="table-responsive surveys-table-wrap" tabindex="0" role="region" aria-label="ตารางจัดการแบบประเมิน">
                         <table>
                             <thead>
                                 <tr>
@@ -301,20 +418,20 @@
     </div>
 
     <!-- Import Survey Modal (Excel / JSON) -->
-    <div class="modal-backdrop" id="importModal">
+    <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
         <div class="modal-content" style="max-width: 680px;">
             <div class="modal-header">
-                <h3 class="modal-title"><i class="fas fa-file-import" style="color:var(--primary); margin-right:8px;"></i> นำเข้าแบบประเมิน (Excel / JSON)</h3>
-                <button class="modal-close" onclick="closeModal('importModal')">&times;</button>
+                <h2 class="modal-title" id="importModalTitle"><i class="fas fa-file-import" aria-hidden="true" style="color:var(--primary); margin-right:8px;"></i> นำเข้าแบบประเมิน (Excel / JSON)</h2>
+                <button type="button" class="modal-close" aria-label="ปิดหน้าต่างนำเข้าแบบประเมิน" onclick="closeModal('importModal')">&times;</button>
             </div>
             <div class="modal-body" style="padding: 20px;">
                 <!-- Tab Selector -->
                 <div style="display: flex; gap: 8px; border-bottom: 2px solid #E2E8F0; margin-bottom: 20px;">
                     <button type="button" class="tab-btn active" id="tabBtnExcel" onclick="switchImportTab('excel')">
-                        <i class="fas fa-file-excel" style="color: #10B981; margin-right: 6px;"></i> นำเข้าจาก Excel (.xlsx / .csv)
+                        <i class="fas fa-file-excel" aria-hidden="true" style="color: #10B981; margin-right: 6px;"></i> นำเข้าจาก Excel (.xlsx / .csv)
                     </button>
                     <button type="button" class="tab-btn" id="tabBtnJson" onclick="switchImportTab('json')">
-                        <i class="fas fa-file-code" style="color: #6366F1; margin-right: 6px;"></i> นำเข้าจาก JSON (.json)
+                        <i class="fas fa-file-code" aria-hidden="true" style="color: #6366F1; margin-right: 6px;"></i> นำเข้าจาก JSON (.json)
                     </button>
                 </div>
 
@@ -322,26 +439,26 @@
                 <div id="tabContentExcel">
                     <div style="display: flex; justify-content: space-between; align-items: center; background: #F0FDF4; border: 1px solid #BBF7D0; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
                         <div>
-                            <strong style="color: #166534; font-size: 0.9rem;"><i class="fas fa-file-excel"></i> ต้องการเทมเพลตตัวอย่าง Excel?</strong>
+                            <strong style="color: #166534; font-size: 0.9rem;"><i class="fas fa-file-excel" aria-hidden="true"></i> ต้องการเทมเพลตตัวอย่าง Excel?</strong>
                             <p style="color: #15803D; font-size: 0.8rem; margin-top: 2px;">ดาวน์โหลดไฟล์เทมเพลตเพื่อกรอกข้อคำถามตามโครงสร้างที่ถูกต้อง</p>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline" style="border-color: #16A34A; color: #16A34A; background: white; white-space: nowrap;" onclick="downloadExcelTemplate()">
-                            <i class="fas fa-download"></i> ดาวน์โหลด Template (.xlsx)
+                        <button type="button" class="btn btn-sm btn-outline" style="border-color: #16A34A; color: #15803D; background: white; white-space: nowrap;" onclick="downloadExcelTemplate()">
+                            <i class="fas fa-download" aria-hidden="true"></i> ดาวน์โหลด Template (.xlsx)
                         </button>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 12px;">
-                        <label class="form-label" style="font-weight: 600;">ชื่อแบบประเมิน <span style="color:var(--error);">*</span></label>
+                        <label class="form-label" for="excelSurveyTitle" style="font-weight: 600;">ชื่อแบบประเมิน <span style="color:var(--error);">*</span></label>
                         <input type="text" class="form-control" id="excelSurveyTitle" placeholder="เช่น แบบประเมินความพึงพอใจการให้บริการ ประจำปี 2567" oninput="updateImportButtonState()">
                     </div>
                     
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
                         <div class="form-group">
-                            <label class="form-label">หมวดหมู่</label>
+                            <label class="form-label" for="excelSurveyCategory">หมวดหมู่</label>
                             <input type="text" class="form-control" id="excelSurveyCategory" value="บริการทั่วไป" placeholder="หมวดหมู่">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">สถานะเริ่มต้น</label>
+                            <label class="form-label" for="excelSurveyStatus">สถานะเริ่มต้น</label>
                             <select class="form-control" id="excelSurveyStatus">
                                 <option value="published">เผยแพร่ทันที (Published)</option>
                                 <option value="draft">ร่าง (Draft)</option>
@@ -350,9 +467,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" style="font-weight: 600;">เลือกไฟล์ Excel</label>
+                        <label class="form-label" for="excelFileInput" style="font-weight: 600;">เลือกไฟล์ Excel</label>
                         <div class="drop-zone" id="excelDropZone" onclick="document.getElementById('excelFileInput').click()">
-                            <i class="fas fa-file-excel" style="font-size: 2.5rem; color: #10B981; margin-bottom: 8px;"></i>
+                            <i class="fas fa-file-excel" aria-hidden="true" style="font-size: 2.5rem; color: #10B981; margin-bottom: 8px;"></i>
                             <p style="font-weight: 600; color: var(--text); margin-bottom: 4px;" id="excelFileName">คลิกเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>
                             <span style="font-size: 0.8rem; color: var(--text-light);">รองรับ .xlsx, .xls, .csv</span>
                             <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handleExcelFileSelect(event)">
@@ -364,21 +481,21 @@
                 <div id="tabContentJson" style="display:none;">
                     <div style="display: flex; justify-content: space-between; align-items: center; background: #EEF2FF; border: 1px solid #C7D2FE; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
                         <div>
-                            <strong style="color: #3730A3; font-size: 0.9rem;"><i class="fas fa-file-code"></i> ต้องการเทมเพลตตัวอย่าง JSON?</strong>
+                            <strong style="color: #3730A3; font-size: 0.9rem;"><i class="fas fa-file-code" aria-hidden="true"></i> ต้องการเทมเพลตตัวอย่าง JSON?</strong>
                             <p style="color: #4338CA; font-size: 0.8rem; margin-top: 2px;">ดาวน์โหลดโครงสร้าง JSON มาตรฐานสำหรับแบบประเมิน</p>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline" style="border-color: #4F46E5; color: #4F46E5; background: white; white-space: nowrap;" onclick="downloadJsonTemplate()">
-                            <i class="fas fa-download"></i> ดาวน์โหลด Template (.json)
+                        <button type="button" class="btn btn-sm btn-outline" style="border-color: #4F46E5; color: #4338CA; background: white; white-space: nowrap;" onclick="downloadJsonTemplate()">
+                            <i class="fas fa-download" aria-hidden="true"></i> ดาวน์โหลด Template (.json)
                         </button>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 12px;">
-                        <label class="form-label" style="font-weight: 600;">อัปโหลดไฟล์ JSON</label>
+                        <label class="form-label" for="jsonFileInput" style="font-weight: 600;">อัปโหลดไฟล์ JSON</label>
                         <input type="file" id="jsonFileInput" class="form-control" accept=".json" onchange="handleJsonFileSelect(event)">
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" style="font-weight: 600;">หรือวางโค้ด JSON</label>
+                        <label class="form-label" for="jsonTextInput" style="font-weight: 600;">หรือวางโค้ด JSON</label>
                         <textarea class="form-control" id="jsonTextInput" rows="6" placeholder='{ "title": "แบบประเมิน...", "sections": [...] }' style="font-family: monospace; font-size: 0.82rem;" oninput="handleJsonTextChange()"></textarea>
                     </div>
                 </div>
@@ -398,10 +515,10 @@
                 <button type="button" class="btn btn-outline" onclick="closeModal('importModal')">ยกเลิก</button>
                 <div style="display: flex; gap: 8px;">
                     <button type="button" class="btn btn-outline" id="openInEditorBtn" style="display:none;" onclick="openImportInEditor()">
-                        <i class="fas fa-edit"></i> เปิดแก้ไขในตัวสร้างฟอร์ม
+                        <i class="fas fa-edit" aria-hidden="true"></i> เปิดแก้ไขในตัวสร้างฟอร์ม
                     </button>
                     <button type="button" class="btn btn-primary" id="confirmImportBtn" disabled onclick="executeImportSurvey()">
-                        <i class="fas fa-check-circle"></i> บันทึกและสร้างแบบประเมิน
+                        <i class="fas fa-check-circle" aria-hidden="true"></i> บันทึกและสร้างแบบประเมิน
                     </button>
                 </div>
             </div>
@@ -409,16 +526,16 @@
     </div>
 
     <!-- QR Code Modal -->
-    <div class="modal-backdrop" id="qrModal">
+    <div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
         <div class="modal-content" style="max-width: 460px; text-align: center;">
             <div class="modal-header">
-                <h3 class="modal-title"><i class="fas fa-qrcode" style="color:var(--primary); margin-right:8px;"></i> QR Code แบบประเมิน</h3>
-                <button class="modal-close" onclick="closeModal('qrModal')">&times;</button>
+                <h2 class="modal-title" id="qrModalTitle"><i class="fas fa-qrcode" aria-hidden="true" style="color:var(--primary); margin-right:8px;"></i> QR Code แบบประเมิน</h2>
+                <button type="button" class="modal-close" aria-label="ปิดหน้าต่าง QR Code" onclick="closeModal('qrModal')">&times;</button>
             </div>
             <div class="modal-body" style="padding: 24px 20px;">
                 <div style="font-weight: 700; font-size: 1.1rem; color: var(--text); margin-bottom: 8px;" id="qrSurveyTitle">-</div>
-                <div style="font-size: 0.82rem; color: #059669; margin-bottom: 18px; background: #ECFDF5; padding: 6px 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; border: 1px solid #A7F3D0;">
-                    <i class="fas fa-infinity"></i> ลิงก์ถาวร ไม่มีวันหมดอายุ ใช้ได้ตลอดไป
+                <div style="font-size: 0.82rem; color: #047857; margin-bottom: 18px; background: #ECFDF5; padding: 6px 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; border: 1px solid #A7F3D0;">
+                    <i class="fas fa-infinity" aria-hidden="true"></i> ลิงก์ถาวร ไม่มีวันหมดอายุ ใช้ได้ตลอดไป
                 </div>
                 
                 <!-- QR Code Box -->
@@ -432,31 +549,31 @@
                 </div>
             </div>
             <div class="modal-footer" style="justify-content: center; gap: 10px; flex-wrap: wrap;">
-                <button type="button" class="btn btn-outline" onclick="copyQrLink()"><i class="fas fa-link"></i> คัดลอกลิงก์</button>
-                <button type="button" class="btn btn-primary" onclick="downloadQrCode()"><i class="fas fa-download"></i> ดาวน์โหลดภาพ QR Code</button>
-                <button type="button" class="btn btn-outline" onclick="printQrCode()"><i class="fas fa-print"></i> พิมพ์ใบตั้งโต๊ะ</button>
+                <button type="button" class="btn btn-outline" onclick="copyQrLink()"><i class="fas fa-link" aria-hidden="true"></i> คัดลอกลิงก์</button>
+                <button type="button" class="btn btn-primary" onclick="downloadQrCode()"><i class="fas fa-download" aria-hidden="true"></i> ดาวน์โหลดภาพ QR Code</button>
+                <button type="button" class="btn btn-outline" onclick="printQrCode()"><i class="fas fa-print" aria-hidden="true"></i> พิมพ์ใบตั้งโต๊ะ</button>
             </div>
         </div>
     </div>
 
     <!-- Confirm Delete Modal -->
-    <div class="modal-backdrop" id="deleteModal">
+    <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
         <div class="modal-content" style="max-width: 460px;">
             <div class="modal-header">
-                <h3 class="modal-title" style="color: var(--error);"><i class="fas fa-exclamation-triangle"></i> ยืนยันการลบแบบประเมิน</h3>
-                <button class="modal-close" onclick="closeModal('deleteModal')">&times;</button>
+                <h2 class="modal-title" id="deleteModalTitle" style="color: var(--error);"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> ยืนยันการลบแบบประเมิน</h2>
+                <button type="button" class="modal-close" aria-label="ปิดหน้าต่างยืนยันการลบ" onclick="closeModal('deleteModal')">&times;</button>
             </div>
             <div class="modal-body">
                 <p>คุณแน่ใจหรือไม่ว่าต้องการลบแบบประเมินนี้?</p>
                 <div style="background: var(--bg); padding: 12px 16px; border-radius: 8px; margin: 12px 0; font-weight: 600;" id="deleteSurveyName">-</div>
                 <p style="color: var(--error); font-size: 0.875rem;">
-                    <i class="fas fa-info-circle"></i> ข้อคำถามและคำตอบทั้งหมดของผู้ประเมินในชุดนี้จะถูกลบถาวรและไม่สามารถกู้คืนได้
+                    <i class="fas fa-info-circle" aria-hidden="true"></i> ข้อคำถามและคำตอบทั้งหมดของผู้ประเมินในชุดนี้จะถูกลบถาวรและไม่สามารถกู้คืนได้
                 </p>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-outline" onclick="closeModal('deleteModal')">ยกเลิก</button>
-                <button class="btn btn-primary" id="confirmDeleteBtn" style="background: var(--error); border-color: var(--error);" onclick="executeDelete()">
-                    <i class="fas fa-trash-alt"></i> ยืนยันลบแบบประเมิน
+                <button type="button" class="btn btn-outline" onclick="closeModal('deleteModal')">ยกเลิก</button>
+                <button type="button" class="btn btn-primary" id="confirmDeleteBtn" style="background: var(--error); border-color: var(--error);" onclick="executeDelete()">
+                    <i class="fas fa-trash-alt" aria-hidden="true"></i> ยืนยันลบแบบประเมิน
                 </button>
             </div>
         </div>
@@ -464,10 +581,10 @@
 
     <div class="toast-container" id="toastContainer"></div>
 
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="js/admin.js?v=2.5"></script>
+    <script src="js/admin.js?v=2.6"></script>
     <script>
+        const XLSX_CDN = 'https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js';
+        const QRCODE_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
         let allSurveys = [];
         let deleteTargetId = null;
         let qrInstance = null;
@@ -480,6 +597,18 @@
             checkAuth();
             loadSurveys();
             setupDropZone();
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    ['importModal', 'qrModal', 'deleteModal'].forEach(id => {
+                        const m = document.getElementById(id);
+                        if (m && m.classList.contains('active')) closeModal(id);
+                    });
+                }
+            });
+            ['importModal', 'qrModal', 'deleteModal'].forEach(id => {
+                const m = document.getElementById(id);
+                if (m) m.addEventListener('click', (e) => { if (e.target === m) closeModal(id); });
+            });
         });
 
         async function loadSurveys() {
@@ -547,63 +676,65 @@
                 const avg = s.avg_rating !== null && s.avg_rating !== undefined ? Number(s.avg_rating).toFixed(1) : '-';
                 const count = Number(s.response_count || 0);
                 const createdDate = formatThaiDate(s.created_at);
+                const safeId = Number(s.id);
+                const safeTitle = escapeHtml(s.title);
 
                 return `
-                    <tr id="survey-row-${s.id}">
+                    <tr id="survey-row-${safeId}">
                         <td>
                             <div class="survey-title-cell">
-                                <span class="survey-name">${escapeHtml(s.title)}</span>
+                                <span class="survey-name">${safeTitle}</span>
                                 ${s.description ? `<span class="survey-desc" title="${escapeHtml(s.description)}">${escapeHtml(s.description)}</span>` : ''}
                             </div>
                         </td>
-                        <td>
-                            <span style="font-size: 0.85rem; background: #F1F5F9; color: #475569; padding: 4px 10px; border-radius: 6px; font-weight: 500;">
+                        <td data-label="หมวดหมู่">
+                            <span class="survey-cat-pill">
                                 ${escapeHtml(s.category || 'ทั่วไป')}
                             </span>
                         </td>
-                        <td style="text-align:center; font-weight: 600;">
-                            ${count > 0 ? `<a href="responses.html?id=${s.id}" style="color:var(--primary); text-decoration:none;">${count.toLocaleString()}</a>` : `<span style="color:var(--text-light);">0</span>`}
+                        <td data-label="ผู้ตอบ" style="text-align:center; font-weight: 600;">
+                            ${count > 0 ? `<a href="responses.html?id=${safeId}" class="survey-count-link" aria-label="ดูรายชื่อผู้ตอบ ${count.toLocaleString()} คน ของ ${safeTitle}">${count.toLocaleString()}</a>` : `<span style="color:var(--text-light);">0</span>`}
                         </td>
-                        <td style="text-align:center;">
+                        <td data-label="คะแนนเฉลี่ย" style="text-align:center;">
                             ${avg !== '-' ? `
                                 <div class="rating-chip" style="justify-content:center;">
-                                    <i class="fas fa-star"></i>
+                                    <i class="fas fa-star" aria-hidden="true"></i>
                                     <span>${avg}</span><span style="font-size: 0.75rem; color: var(--text-light); font-weight: normal;">/5</span>
                                 </div>
                             ` : `<span style="color:var(--text-light);">-</span>`}
                         </td>
-                        <td style="text-align:center;">
+                        <td data-label="เปิด-ปิดประเมิน" style="text-align:center;">
                             ${renderSurveyToggleSwitch({
-                                id: s.id,
+                                id: safeId,
                                 status: s.status,
                                 title: s.title,
                                 handlerName: 'toggleSurveyOpen',
                                 idPrefix: 'surveys-toggle'
                             })}
                         </td>
-                        <td style="font-size: 0.875rem; color: var(--text-light);">${createdDate}</td>
-                        <td style="text-align:center;">
+                        <td data-label="วันที่สร้าง" style="font-size: 0.875rem; color: var(--text-light);">${createdDate}</td>
+                        <td data-label="การดำเนินการ" style="text-align:center;">
                             <div class="action-buttons" style="justify-content:center;">
-                                <a href="../survey.html?id=${s.id}&preview=1" target="_blank" class="btn-icon btn-preview" title="ดูตัวอย่าง / ทำแบบประเมิน">
-                                    <i class="fas fa-external-link-alt"></i>
+                                <a href="../survey.html?id=${safeId}&preview=1" target="_blank" rel="noopener noreferrer" class="btn-icon btn-preview" title="ดูตัวอย่าง / ทำแบบประเมิน" aria-label="ดูตัวอย่างแบบประเมิน ${safeTitle}">
+                                    <i class="fas fa-external-link-alt" aria-hidden="true"></i>
                                 </a>
-                                <button class="btn-icon btn-copy" title="คัดลอกลิงก์แบบประเมิน" onclick="copySurveyLink(${s.id})">
-                                    <i class="fas fa-link"></i>
+                                <button type="button" class="btn-icon btn-copy" title="คัดลอกลิงก์แบบประเมิน" aria-label="คัดลอกลิงก์แบบประเมิน ${safeTitle}" onclick="copySurveyLink(${safeId})">
+                                    <i class="fas fa-link" aria-hidden="true"></i>
                                 </button>
-                                <button class="btn-icon btn-qr" title="สร้าง QR Code แบบประเมิน (ไม่หมดอายุ)" onclick="openQrModal(${s.id}, '${escapeJs(s.title)}')">
-                                    <i class="fas fa-qrcode"></i>
+                                <button type="button" class="btn-icon btn-qr" title="สร้าง QR Code แบบประเมิน (ไม่หมดอายุ)" aria-label="สร้าง QR Code สำหรับ ${safeTitle}" onclick="openQrModalById(${safeId})">
+                                    <i class="fas fa-qrcode" aria-hidden="true"></i>
                                 </button>
-                                <a href="survey-edit.html?id=${s.id}" class="btn-icon btn-edit" title="แก้ไขแบบประเมิน">
-                                    <i class="fas fa-edit"></i>
+                                <a href="survey-edit.html?id=${safeId}" class="btn-icon btn-edit" title="แก้ไขแบบประเมิน" aria-label="แก้ไขแบบประเมิน ${safeTitle}">
+                                    <i class="fas fa-edit" aria-hidden="true"></i>
                                 </a>
-                                <a href="stats.html?id=${s.id}" class="btn-icon btn-stats" title="ดูรายงานผลและสถิติ">
-                                    <i class="fas fa-chart-pie"></i>
+                                <a href="stats.html?id=${safeId}" class="btn-icon btn-stats" title="ดูรายงานผลและสถิติ" aria-label="ดูรายงานผลและสถิติ ${safeTitle}">
+                                    <i class="fas fa-chart-pie" aria-hidden="true"></i>
                                 </a>
-                                <a href="certificates.html?survey_id=${s.id}" class="btn-icon" style="color:#10B981;" title="ออกแบบ/ออกเกียรติบัตร">
-                                    <i class="fas fa-award"></i>
+                                <a href="certificates.html?survey_id=${safeId}" class="btn-icon" style="color:#047857;" title="ออกแบบ/ออกเกียรติบัตร" aria-label="ออกแบบเกียรติบัตร ${safeTitle}">
+                                    <i class="fas fa-award" aria-hidden="true"></i>
                                 </a>
-                                <button class="btn-icon btn-delete" title="ลบแบบประเมิน" onclick="confirmDelete(${s.id}, '${escapeJs(s.title)}')">
-                                    <i class="fas fa-trash-alt"></i>
+                                <button type="button" class="btn-icon btn-delete" title="ลบแบบประเมิน" aria-label="ลบแบบประเมิน ${safeTitle}" onclick="confirmDeleteById(${safeId})">
+                                    <i class="fas fa-trash-alt" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </td>
@@ -666,7 +797,17 @@
             });
         }
 
-        function openQrModal(id, title) {
+        function openQrModalById(id) {
+            const s = allSurveys.find(item => Number(item.id) === Number(id));
+            openQrModal(id, s ? s.title : `แบบประเมิน #${id}`);
+        }
+
+        function confirmDeleteById(id) {
+            const s = allSurveys.find(item => Number(item.id) === Number(id));
+            confirmDelete(id, s ? s.title : `แบบประเมิน #${id}`);
+        }
+
+        async function openQrModal(id, title) {
             currentQrSurveyTitle = title || `แบบประเมิน #${id}`;
             const baseUrl = window.location.origin + window.location.pathname.replace(/\/admin\/.*$/, '');
             currentQrSurveyUrl = `${baseUrl}/survey.html?id=${id}`;
@@ -676,6 +817,10 @@
 
             const qrContainer = document.getElementById('qrCodeContainer');
             qrContainer.innerHTML = '';
+
+            if (typeof QRCode === 'undefined') {
+                try { await loadExternalScript(QRCODE_CDN); } catch (_) {}
+            }
 
             if (typeof QRCode !== 'undefined') {
                 qrInstance = new QRCode(qrContainer, {
@@ -916,11 +1061,20 @@
             }
         }
 
-        function processExcelFile(file) {
+        async function processExcelFile(file) {
             document.getElementById('excelFileName').textContent = file.name;
             const defaultTitle = file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ');
             if (!document.getElementById('excelSurveyTitle').value) {
                 document.getElementById('excelSurveyTitle').value = defaultTitle;
+            }
+
+            if (typeof XLSX === 'undefined') {
+                try {
+                    await loadExternalScript(XLSX_CDN);
+                } catch (err) {
+                    showToast('ไม่สามารถโหลดไลบรารี Excel ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 'error');
+                    return;
+                }
             }
 
             const reader = new FileReader();
@@ -1192,7 +1346,15 @@
         }
 
         // ================= TEMPLATE DOWNLOADERS ================= //
-        function downloadExcelTemplate() {
+        async function downloadExcelTemplate() {
+            if (typeof XLSX === 'undefined') {
+                try {
+                    await loadExternalScript(XLSX_CDN);
+                } catch (err) {
+                    showToast('ไม่สามารถโหลดไลบรารี Excel ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 'error');
+                    return;
+                }
+            }
             const groupOptions = 'สกร.ระดับอำเภอเสนา, ศกร.ระดับตำบลเสนา, ศกร.ระดับตำบลบ้านแพน, ศกร.ระดับตำบลเจ้าเจ็ด, ศกร.ระดับตำบลเจ้าเสด็จ, ศกร.ระดับตำบลชายนา, ศกร.ระดับตำบลดอนทอง, ศกร.ระดับตำบลบางนมโค, ศกร.ระดับตำบลบ้านกระทุ่ม, ศกร.ระดับตำบลบ้านแถว, ศกร.ระดับตำบลบ้านโพธิ์, ศกร.ระดับตำบลบ้านหลวง, ศกร.ระดับตำบลมารวิชัย, ศกร.ระดับตำบลรางจรเข้, ศกร.ระดับตำบลลาดงา, ศกร.ระดับตำบลสามกอ, ศกร.ระดับตำบลสามตุ่ม, ศกร.ระดับตำบลหัวเวียง';
             const templateData = [
                 {

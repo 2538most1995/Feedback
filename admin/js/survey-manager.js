@@ -426,19 +426,19 @@ function addSection(data = null) {
     const secHtml = `
         <div class="section-card animate-slide-up" id="section_${secId}" data-db-id="${dbSecId}">
             <div class="section-header">
-                <div style="display: flex; gap: 10px; align-items: center; flex: 1; min-width: 280px;">
-                    <i class="fas fa-layer-group" style="color: var(--primary); font-size: 1.1rem;"></i>
-                    <input type="text" class="form-control section-title-input" placeholder="ชื่อส่วนประเมิน เช่น ส่วนที่ 1: ข้อมูลทั่วไป" value="${escapeHtmlAttr(title)}">
-                    <select class="form-control section-type-select" style="width: 170px;" onchange="onSectionTypeChange(${secId}, this.value)">
+                <div class="section-title-group">
+                    <i class="fas fa-layer-group" aria-hidden="true" style="color: var(--primary); font-size: 1.1rem; flex-shrink: 0;"></i>
+                    <input type="text" class="form-control section-title-input" aria-label="ชื่อส่วนประเมินที่ ${secId}" placeholder="ชื่อส่วนประเมิน เช่น ส่วนที่ 1: ข้อมูลทั่วไป" value="${escapeHtmlAttr(title)}">
+                    <select class="form-control section-type-select" aria-label="ประเภทส่วนประเมินที่ ${secId}" style="width: 170px;" onchange="onSectionTypeChange(${secId}, this.value)">
                         <option value="rating" ${secType === 'rating' ? 'selected' : ''}>การให้คะแนน (Rating)</option>
                         <option value="demographic" ${secType === 'demographic' ? 'selected' : ''}>ข้อมูลทั่วไป (Choice/Text)</option>
                         <option value="text" ${secType === 'text' ? 'selected' : ''}>ข้อคิดเห็น (Text Only)</option>
                     </select>
                 </div>
                 <div class="section-action-btns">
-                    <button type="button" class="btn-icon" title="ย้ายขึ้น" onclick="moveSection(${secId}, -1)"><i class="fas fa-arrow-up"></i></button>
-                    <button type="button" class="btn-icon" title="ย้ายลง" onclick="moveSection(${secId}, 1)"><i class="fas fa-arrow-down"></i></button>
-                    <button type="button" class="btn-icon text-error" title="ลบส่วนนี้" onclick="removeSection(${secId})"><i class="fas fa-trash-alt" style="color:var(--error);"></i></button>
+                    <button type="button" class="btn-icon" title="ย้ายขึ้น" aria-label="ย้ายส่วนประเมินที่ ${secId} ขึ้น" onclick="moveSection(${secId}, -1)"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                    <button type="button" class="btn-icon" title="ย้ายลง" aria-label="ย้ายส่วนประเมินที่ ${secId} ลง" onclick="moveSection(${secId}, 1)"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                    <button type="button" class="btn-icon text-error" title="ลบส่วนนี้" aria-label="ลบส่วนประเมินที่ ${secId}" onclick="removeSection(${secId})"><i class="fas fa-trash-alt" aria-hidden="true" style="color:var(--error);"></i></button>
                 </div>
             </div>
             <div class="questions-list" id="questions_sec_${secId}">
@@ -512,8 +512,8 @@ function addQuestion(secId, qData = null) {
             <div class="question-num">#</div>
             <div class="question-content">
                 <div class="question-row">
-                    <input type="text" class="form-control question-input" placeholder="ระบุข้อคำถาม เช่น ความพึงพอใจต่อ..." value="${escapeHtmlAttr(qText)}">
-                    <select class="form-control question-type-select" onchange="onQuestionTypeChange(${qId}, this.value)">
+                    <input type="text" class="form-control question-input" aria-label="ข้อความคำถามข้อที่ ${qId}" placeholder="ระบุข้อคำถาม เช่น ความพึงพอใจต่อ..." value="${escapeHtmlAttr(qText)}">
+                    <select class="form-control question-type-select" aria-label="ประเภทคำถามข้อที่ ${qId}" onchange="onQuestionTypeChange(${qId}, this.value)">
                         <option value="rating" ${qType === 'rating' ? 'selected' : ''}>⭐️ คะแนน 1-5 (Rating)</option>
                         <option value="radio" ${qType === 'radio' ? 'selected' : ''}>🔘 ตัวเลือกเดี่ยว (Radio)</option>
                         <option value="dropdown" ${qType === 'dropdown' ? 'selected' : ''}>🔽 รายการดรอปดาวน์ (Dropdown)</option>
@@ -522,7 +522,7 @@ function addQuestion(secId, qData = null) {
                     </select>
                 </div>
 
-                <textarea class="form-control question-description-input" rows="2" placeholder="คำอธิบายเพิ่มเติมของคำถาม (ไม่บังคับ)">${escapeHtml(qDescription)}</textarea>
+                <textarea class="form-control question-description-input" rows="2" aria-label="คำอธิบายเพิ่มเติมของคำถามข้อที่ ${qId}" placeholder="คำอธิบายเพิ่มเติมของคำถาม (ไม่บังคับ)">${escapeHtml(qDescription)}</textarea>
 
                 <!-- Rating Preview -->
                 <div class="rating-preview-box" id="rating_preview_${qId}" style="${qType === 'rating' ? '' : 'display:none;'} flex-wrap: wrap; align-items: center;">
@@ -532,29 +532,29 @@ function addQuestion(secId, qData = null) {
                 <!-- Choice Options Area -->
                 <div class="options-container" id="options_container_${qId}" style="${['radio', 'checkbox', 'dropdown'].includes(qType) ? '' : 'display:none;'}">
                     <div style="font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 8px;">
-                        <i class="fas fa-list-ul"></i> ตัวเลือกคำตอบ:
+                        <i class="fas fa-list-ul" aria-hidden="true"></i> ตัวเลือกคำตอบ:
                     </div>
                     <div class="options-list" id="options_list_${qId}">
                         <!-- Options rendered here -->
                     </div>
                     <div style="display: flex; gap: 8px; margin-top: 8px;">
-                        <button type="button" class="btn btn-outline" style="font-size: 0.75rem; padding: 4px 10px;" onclick="addOptionItem(${qId}, '')">
-                            <i class="fas fa-plus"></i> เพิ่มตัวเลือก
+                        <button type="button" class="btn btn-outline" style="font-size: 0.78rem; padding: 6px 12px; min-height: 32px;" onclick="addOptionItem(${qId}, '')">
+                            <i class="fas fa-plus" aria-hidden="true"></i> เพิ่มตัวเลือก
                         </button>
                     </div>
                 </div>
 
                 <div style="display:flex; align-items:center; justify-content: space-between; margin-top: 10px;">
-                    <label style="display:flex; align-items:center; gap: 6px; font-size: 0.85rem; cursor: pointer; user-select: none;">
+                    <label class="q-req-label">
                         <input type="checkbox" class="q-req-checkbox" ${isReq ? 'checked' : ''}>
                         <span>จำเป็นต้องตอบ (Required)</span>
                     </label>
                 </div>
             </div>
             <div class="question-actions">
-                <button type="button" class="btn-icon" title="ย้ายขึ้น" onclick="moveQuestion(${qId}, -1)"><i class="fas fa-chevron-up"></i></button>
-                <button type="button" class="btn-icon" title="ย้ายลง" onclick="moveQuestion(${qId}, 1)"><i class="fas fa-chevron-down"></i></button>
-                <button type="button" class="btn-icon text-error" title="ลบคำถาม" onclick="removeQuestion(${qId})"><i class="fas fa-times" style="color:var(--error);"></i></button>
+                <button type="button" class="btn-icon" title="ย้ายขึ้น" aria-label="ย้ายคำถามข้อที่ ${qId} ขึ้น" onclick="moveQuestion(${qId}, -1)"><i class="fas fa-chevron-up" aria-hidden="true"></i></button>
+                <button type="button" class="btn-icon" title="ย้ายลง" aria-label="ย้ายคำถามข้อที่ ${qId} ลง" onclick="moveQuestion(${qId}, 1)"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                <button type="button" class="btn-icon text-error" title="ลบคำถาม" aria-label="ลบคำถามข้อที่ ${qId}" onclick="removeQuestion(${qId})"><i class="fas fa-times" aria-hidden="true" style="color:var(--error);"></i></button>
             </div>
         </div>
     `;
@@ -602,10 +602,10 @@ function addOptionItem(qId, textValue = '') {
     const optIndex = list.children.length + 1;
     const optHtml = `
         <div class="option-item">
-            <span class="option-bullet"><i class="far fa-circle"></i></span>
-            <input type="text" class="form-control option-text-input" placeholder="ตัวเลือกที่ ${optIndex}" value="${escapeHtmlAttr(textValue)}" style="font-size: 0.875rem; padding: 6px 10px;">
-            <button type="button" class="btn-icon text-error" style="width:28px; height:28px; border:none;" onclick="this.closest('.option-item').remove()" title="ลบตัวเลือก">
-                <i class="fas fa-trash-alt" style="font-size: 0.75rem;"></i>
+            <span class="option-bullet" aria-hidden="true"><i class="far fa-circle"></i></span>
+            <input type="text" class="form-control option-text-input" aria-label="ตัวเลือกที่ ${optIndex}" placeholder="ตัวเลือกที่ ${optIndex}" value="${escapeHtmlAttr(textValue)}" style="font-size: 0.875rem; padding: 6px 10px;">
+            <button type="button" class="btn-icon text-error" style="width:32px; height:32px; border:none;" onclick="this.closest('.option-item').remove()" title="ลบตัวเลือก" aria-label="ลบตัวเลือกที่ ${optIndex}">
+                <i class="fas fa-trash-alt" aria-hidden="true" style="font-size: 0.78rem;"></i>
             </button>
         </div>
     `;
@@ -879,6 +879,10 @@ async function openQrModalForCurrentSurvey() {
     const qrContainer = document.getElementById('qrCodeContainer');
     qrContainer.innerHTML = '';
 
+    if (typeof QRCode === 'undefined' && typeof loadExternalScript === 'function') {
+        try { await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'); } catch (_) {}
+    }
+
     if (typeof QRCode !== 'undefined') {
         new QRCode(qrContainer, {
             text: surveyUrl,
@@ -1060,6 +1064,15 @@ function closeModal(id) {
     if (modal) modal.classList.remove('active');
 }
 
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        ['importModal', 'qrModal'].forEach(id => {
+            const modal = document.getElementById(id);
+            if (modal && modal.classList.contains('active')) closeModal(id);
+        });
+    }
+});
+
 // ================= IMPORT SURVEY SYSTEM FOR EDITOR ================= //
 let parsedImportSurvey = null;
 let activeImportTab = 'excel';
@@ -1140,9 +1153,18 @@ function handleExcelFileSelect(e) {
     }
 }
 
-function processExcelFile(file) {
+async function processExcelFile(file) {
     const nameEl = document.getElementById('excelFileName');
     if (nameEl) nameEl.textContent = file.name;
+
+    if (typeof XLSX === 'undefined' && typeof loadExternalScript === 'function') {
+        try {
+            await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js');
+        } catch (err) {
+            showToast('ไม่สามารถโหลดไลบรารี Excel ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 'error');
+            return;
+        }
+    }
 
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -1373,7 +1395,15 @@ function applyImportToEditor() {
 }
 
 // Template Downloaders
-function downloadExcelTemplate() {
+async function downloadExcelTemplate() {
+    if (typeof XLSX === 'undefined' && typeof loadExternalScript === 'function') {
+        try {
+            await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js');
+        } catch (err) {
+            showToast('ไม่สามารถโหลดไลบรารี Excel ได้ กรุณาตรวจสอบอินเทอร์เน็ต', 'error');
+            return;
+        }
+    }
     const groupOptions = 'สกร.ระดับอำเภอเสนา, ศกร.ระดับตำบลเสนา, ศกร.ระดับตำบลบ้านแพน, ศกร.ระดับตำบลเจ้าเจ็ด, ศกร.ระดับตำบลเจ้าเสด็จ, ศกร.ระดับตำบลชายนา, ศกร.ระดับตำบลดอนทอง, ศกร.ระดับตำบลบางนมโค, ศกร.ระดับตำบลบ้านกระทุ่ม, ศกร.ระดับตำบลบ้านแถว, ศกร.ระดับตำบลบ้านโพธิ์, ศกร.ระดับตำบลบ้านหลวง, ศกร.ระดับตำบลมารวิชัย, ศกร.ระดับตำบลรางจรเข้, ศกร.ระดับตำบลลาดงา, ศกร.ระดับตำบลสามกอ, ศกร.ระดับตำบลสามตุ่ม, ศกร.ระดับตำบลหัวเวียง';
     const templateData = [
         {

@@ -11,7 +11,7 @@
   --sidebar-bg-2: #3730A3;
   --card: #FFFFFF;
   --text: #1E293B;
-  --text-light: #64748B;
+  --text-light: #475569;
   --border: #E2E8F0;
   --glass-bg: rgba(255, 255, 255, 0.85);
   --glass-border: rgba(255, 255, 255, 0.3);
@@ -36,6 +36,7 @@
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -1003,6 +1004,9 @@ select.form-control {
 
 .combobox-btn {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1683,7 +1687,15 @@ select.form-control {
   overflow: hidden;
 }
 
-/* Ambient Floating Glow Orbs */
+/* Ambient Floating Glow Orbs (clipped strictly inside fixed viewport layer) */
+.login-bg-orbs {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .login-orb {
   position: absolute;
   border-radius: 50%;
@@ -2161,9 +2173,33 @@ input[type="checkbox"][switch].toggle-switch:disabled {
   margin-top: 2px;
 }
 
+/* Native accessible modal dialogs (<dialog closedby="any">) */
+dialog.admin-confirm-dialog,
+dialog.admin-native-dialog {
+  padding: 0;
+  border: none;
+  background: transparent;
+  margin: auto;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: visible;
+  color: var(--text);
+}
+
+dialog.admin-confirm-dialog::backdrop,
+dialog.admin-native-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  input[type="checkbox"][switch].toggle-switch,
-  input[type="checkbox"][switch].toggle-switch::before {
-    transition: none;
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

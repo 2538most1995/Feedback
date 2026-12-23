@@ -491,3 +491,30 @@
         font-size: 1.15rem;
     }
 }
+
+/* Improved touch target size & mobile certificate CTA breathing room */
+.radio-label input[type="radio"],
+.checkbox-label input[type="checkbox"] {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px;
+    min-height: 24px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 430px) {
+    .cert-cta-btn {
+        font-size: 0.88rem !important;
+        padding: 12px 14px !important;
+        white-space: normal !important;
+        line-height: 1.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

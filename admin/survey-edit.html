@@ -2,10 +2,16 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>สร้าง/แก้ไข แบบประเมิน - ระบบประเมินความพึงพอใจ</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css?v=2.5">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/admin.css?v=2.6">
     <link rel="stylesheet" href="../css/rating-templates.css?v=2.0">
     <style>
         .edit-header-actions {
@@ -22,6 +28,8 @@
             background: #ffffff;
             box-shadow: 0 2px 8px rgba(0,0,0,0.03);
             transition: border-color 0.2s;
+            max-width: 100%;
+            min-width: 0;
         }
         .section-card:hover {
             border-color: #CBD5E1;
@@ -36,12 +44,21 @@
             gap: 12px;
             flex-wrap: wrap;
         }
+        .section-title-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex: 1 1 280px;
+            min-width: 0;
+            max-width: 100%;
+            flex-wrap: wrap;
+        }
         .section-title-input {
             font-size: 1.05rem;
             font-weight: 600;
             color: var(--text);
-            flex: 1;
-            min-width: 200px;
+            flex: 1 1 200px;
+            min-width: 0;
         }
         .question-card {
             background: #F8FAFC;
@@ -53,6 +70,8 @@
             gap: 12px;
             align-items: flex-start;
             transition: all 0.2s;
+            max-width: 100%;
+            min-width: 0;
         }
         .question-card:hover {
             background: #FFFFFF;
@@ -71,14 +90,18 @@
             justify-content: center;
             font-size: 0.85rem;
             margin-top: 6px;
+            flex-shrink: 0;
         }
         .question-content { 
-            flex: 1; 
+            flex: 1;
+            min-width: 0;
+            max-width: 100%;
         }
         .question-actions { 
             display: flex;
             gap: 4px;
             align-items: center;
+            flex-shrink: 0;
         }
         .question-row { 
             display: flex; 
@@ -87,12 +110,13 @@
             flex-wrap: wrap;
         }
         .question-input {
-            flex: 1;
-            min-width: 240px;
+            flex: 1 1 220px;
+            min-width: 0;
             font-weight: 500;
         }
         .question-type-select {
             width: 230px;
+            max-width: 100%;
         }
         .question-description-input {
             width: 100%;
@@ -100,6 +124,24 @@
             min-height: 58px;
             font-size: 0.9rem;
             color: var(--text-light);
+        }
+        .q-req-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            user-select: none;
+            min-height: 32px;
+            padding: 2px 4px;
+        }
+        .q-req-checkbox {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            min-height: 24px;
+            accent-color: var(--primary);
+            cursor: pointer;
         }
         .options-container {
             margin-top: 12px;
@@ -120,6 +162,7 @@
         }
         .rating-preview-box {
             display: flex;
+            flex-wrap: wrap;
             gap: 8px;
             margin-top: 8px;
             font-size: 0.85rem;
@@ -127,6 +170,57 @@
             background: #F1F5F9;
             padding: 8px 12px;
             border-radius: 6px;
+        }
+        @media (max-width: 768px) {
+            .top-header .header-right {
+                width: 100%;
+                max-width: 100%;
+                min-width: 0;
+            }
+            .edit-header-actions #saveDraftBtn,
+            .edit-header-actions #savePublishBtn {
+                display: none;
+            }
+            .edit-header-actions {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+                width: 100%;
+                max-width: 100%;
+            }
+            .edit-header-actions .btn {
+                width: 100%;
+                min-width: 0;
+                padding: 8px 4px;
+                font-size: 0.72rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .hide-mobile-label {
+                display: none;
+            }
+            .section-card {
+                padding: 14px;
+            }
+            .section-title-group {
+                flex-basis: 100%;
+            }
+            .section-type-select,
+            .question-type-select,
+            .question-input,
+            .section-title-input {
+                width: 100% !important;
+                min-width: 0 !important;
+            }
+            .question-card {
+                flex-direction: column;
+                padding: 12px;
+                gap: 10px;
+            }
+            .question-actions {
+                align-self: flex-end;
+            }
         }
         .rating-preview-badge {
             background: white;
@@ -205,8 +299,8 @@
                 <a href="users.html" class="nav-item">
                     <i class="fas fa-user-cog"></i> จัดการผู้ใช้
                 </a>
-                <a href="../index.html" class="nav-item" target="_blank" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
-                    <i class="fas fa-external-link-alt"></i> ดูหน้าเว็บประเมิน
+                <a href="../index.html" class="nav-item" target="_blank" rel="noopener noreferrer" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
+                    <i class="fas fa-external-link-alt" aria-hidden="true"></i> ดูหน้าเว็บประเมิน
                 </a>
             </nav>
             <div class="sidebar-footer">
@@ -215,6 +309,9 @@
                     <div class="user-name">แอดมิน ระบบ</div>
                     <div class="user-role">ผู้ดูแลระบบ</div>
                 </div>
+                <button type="button" class="logout-btn" onclick="logout()" title="ออกจากระบบ" aria-label="ออกจากระบบ">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+                </button>
             </div>
         </aside>
 
@@ -222,28 +319,28 @@
         <main class="main-content">
             <header class="top-header">
                 <div class="header-left">
-                    <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
-                    <a href="surveys.html" class="btn btn-outline" style="padding: 6px 12px; margin-right: 8px;" title="กลับหน้ารายการ">
-                        <i class="fas fa-arrow-left"></i>
+                    <button type="button" class="mobile-toggle" id="mobileToggle" aria-label="เปิดเมนูนำทาง"><i class="fas fa-bars" aria-hidden="true"></i></button>
+                    <a href="surveys.html" class="btn btn-outline" style="padding: 6px 12px; margin-right: 8px;" title="กลับหน้ารายการ" aria-label="กลับหน้ารายการแบบประเมิน">
+                        <i class="fas fa-arrow-left" aria-hidden="true"></i>
                     </a>
                     <h1 class="page-title" id="pageTitle">สร้างแบบประเมินใหม่</h1>
                 </div>
                 <div class="header-right">
                     <div class="edit-header-actions">
                         <button type="button" class="btn btn-outline" onclick="openImportModalInEditor()">
-                            <i class="fas fa-file-import"></i> นำเข้า (Excel/JSON)
+                            <i class="fas fa-file-import" aria-hidden="true"></i> นำเข้า<span class="hide-mobile-label"> (Excel/JSON)</span>
                         </button>
                         <button type="button" class="btn btn-outline" id="qrBtn" onclick="openQrModalForCurrentSurvey()" style="display:none;">
-                            <i class="fas fa-qrcode"></i> QR Code
+                            <i class="fas fa-qrcode" aria-hidden="true"></i> QR Code
                         </button>
                         <button type="button" class="btn btn-outline" id="previewBtn" onclick="previewCurrentSurvey()">
-                            <i class="fas fa-eye"></i> ดูตัวอย่าง
+                            <i class="fas fa-eye" aria-hidden="true"></i> ดูตัวอย่าง
                         </button>
                         <button type="button" class="btn btn-outline" id="saveDraftBtn" onclick="saveSurvey('draft')">
-                            <i class="fas fa-save"></i> <span>บันทึกแบบร่าง</span>
+                            <i class="fas fa-save" aria-hidden="true"></i> <span>บันทึกแบบร่าง</span>
                         </button>
                         <button type="button" class="btn btn-primary" id="savePublishBtn" onclick="savePrimarySurvey()">
-                            <i class="fas fa-check-circle"></i> <span>บันทึกและเผยแพร่</span>
+                            <i class="fas fa-check-circle" aria-hidden="true"></i> <span>บันทึกและเผยแพร่</span>
                         </button>
                     </div>
                 </div>
@@ -253,17 +350,17 @@
                 <!-- Basic Info Card -->
                 <div class="card" style="margin-bottom: 24px;">
                     <div class="form-group">
-                        <label class="form-label" style="font-weight: 600;">ชื่อแบบประเมิน <span style="color:var(--error);">*</span></label>
+                        <label class="form-label" for="surveyTitle" style="font-weight: 600;">ชื่อแบบประเมิน <span style="color:var(--error);">*</span></label>
                         <input type="text" class="form-control" id="surveyTitle" placeholder="เช่น แบบประเมินความพึงพอใจการให้บริการ ประจำปี 2567" style="font-size: 1.15rem; font-weight: 600;" required>
                         <div class="invalid-feedback"><i class="fas fa-exclamation-circle"></i> กรุณากรอกชื่อแบบประเมิน</div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">คำอธิบายหรือคำชี้แจง</label>
+                        <label class="form-label" for="surveyDesc">คำอธิบายหรือคำชี้แจง</label>
                         <textarea class="form-control" id="surveyDesc" rows="3" placeholder="ระบุวัตถุประสงค์และคำชี้แจงสำหรับผู้ตอบแบบประเมิน"></textarea>
                     </div>
                     <div style="display: flex; gap: 16px; flex-wrap: wrap;">
-                        <div class="form-group" style="flex: 1; min-width: 200px;">
-                            <label class="form-label">หมวดหมู่ <span style="color:var(--error);">*</span></label>
+                        <div class="form-group" style="flex: 1 1 200px; min-width: 0;">
+                            <label class="form-label" for="surveyCategory">หมวดหมู่ <span style="color:var(--error);">*</span></label>
                             <input type="text" class="form-control" id="surveyCategory" placeholder="เช่น บริการทั่วไป, ฝึกอบรม, อาคารสถานที่" list="categoryPresets" value="บริการทั่วไป" required>
                             <div class="invalid-feedback"><i class="fas fa-exclamation-circle"></i> กรุณาระบุหมวดหมู่แบบประเมิน</div>
                             <datalist id="categoryPresets">
@@ -362,11 +459,11 @@
     </div>
 
     <!-- Import Survey Modal -->
-    <div class="modal-backdrop" id="importModal">
+    <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="editorImportModalTitle">
         <div class="modal-content" style="max-width: 680px;">
             <div class="modal-header">
-                <h3 class="modal-title"><i class="fas fa-file-import" style="color:var(--primary); margin-right:8px;"></i> นำเข้าแบบประเมิน (Excel / JSON)</h3>
-                <button class="modal-close" onclick="closeModal('importModal')">&times;</button>
+                <h2 class="modal-title" id="editorImportModalTitle"><i class="fas fa-file-import" aria-hidden="true" style="color:var(--primary); margin-right:8px;"></i> นำเข้าแบบประเมิน (Excel / JSON)</h2>
+                <button type="button" class="modal-close" aria-label="ปิดหน้าต่างนำเข้าแบบประเมิน" onclick="closeModal('importModal')">&times;</button>
             </div>
             <div class="modal-body" style="padding: 20px;">
                 <!-- Tab Selector -->
@@ -392,9 +489,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" style="font-weight: 600;">เลือกไฟล์ Excel</label>
+                        <label class="form-label" for="excelFileInput" style="font-weight: 600;">เลือกไฟล์ Excel</label>
                         <div class="drop-zone" id="excelDropZone" onclick="document.getElementById('excelFileInput').click()">
-                            <i class="fas fa-file-excel" style="font-size: 2.5rem; color: #10B981; margin-bottom: 8px;"></i>
+                            <i class="fas fa-file-excel" aria-hidden="true" style="font-size: 2.5rem; color: #10B981; margin-bottom: 8px;"></i>
                             <p style="font-weight: 600; color: var(--text); margin-bottom: 4px;" id="excelFileName">คลิกเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>
                             <span style="font-size: 0.8rem; color: var(--text-light);">รองรับ .xlsx, .xls, .csv</span>
                             <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handleExcelFileSelect(event)">
@@ -406,21 +503,21 @@
                 <div id="tabContentJson" style="display:none;">
                     <div style="display: flex; justify-content: space-between; align-items: center; background: #EEF2FF; border: 1px solid #C7D2FE; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
                         <div>
-                            <strong style="color: #3730A3; font-size: 0.9rem;"><i class="fas fa-file-code"></i> ต้องการเทมเพลตตัวอย่าง JSON?</strong>
+                            <strong style="color: #3730A3; font-size: 0.9rem;"><i class="fas fa-file-code" aria-hidden="true"></i> ต้องการเทมเพลตตัวอย่าง JSON?</strong>
                             <p style="color: #4338CA; font-size: 0.8rem; margin-top: 2px;">ดาวน์โหลดโครงสร้าง JSON มาตรฐานสำหรับแบบประเมิน</p>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline" style="border-color: #4F46E5; color: #4F46E5; background: white; white-space: nowrap;" onclick="downloadJsonTemplate()">
-                            <i class="fas fa-download"></i> ดาวน์โหลด Template (.json)
+                        <button type="button" class="btn btn-sm btn-outline" style="border-color: #4F46E5; color: #4338CA; background: white; white-space: nowrap;" onclick="downloadJsonTemplate()">
+                            <i class="fas fa-download" aria-hidden="true"></i> ดาวน์โหลด Template (.json)
                         </button>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 12px;">
-                        <label class="form-label" style="font-weight: 600;">อัปโหลดไฟล์ JSON</label>
+                        <label class="form-label" for="jsonFileInput" style="font-weight: 600;">อัปโหลดไฟล์ JSON</label>
                         <input type="file" id="jsonFileInput" class="form-control" accept=".json" onchange="handleJsonFileSelect(event)">
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" style="font-weight: 600;">หรือวางโค้ด JSON</label>
+                        <label class="form-label" for="jsonTextInput" style="font-weight: 600;">หรือวางโค้ด JSON</label>
                         <textarea class="form-control" id="jsonTextInput" rows="6" placeholder='{ "title": "แบบประเมิน...", "sections": [...] }' style="font-family: monospace; font-size: 0.82rem;" oninput="handleJsonTextChange()"></textarea>
                     </div>
                 </div>
@@ -446,16 +543,16 @@
     </div>
 
     <!-- QR Code Modal -->
-    <div class="modal-backdrop" id="qrModal">
+    <div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="editorQrModalTitle">
         <div class="modal-content" style="max-width: 460px; text-align: center;">
             <div class="modal-header">
-                <h3 class="modal-title"><i class="fas fa-qrcode" style="color:var(--primary); margin-right:8px;"></i> QR Code แบบประเมิน</h3>
-                <button class="modal-close" onclick="closeModal('qrModal')">&times;</button>
+                <h2 class="modal-title" id="editorQrModalTitle"><i class="fas fa-qrcode" aria-hidden="true" style="color:var(--primary); margin-right:8px;"></i> QR Code แบบประเมิน</h2>
+                <button type="button" class="modal-close" aria-label="ปิดหน้าต่าง QR Code" onclick="closeModal('qrModal')">&times;</button>
             </div>
             <div class="modal-body" style="padding: 24px 20px;">
                 <div style="font-weight: 700; font-size: 1.1rem; color: var(--text); margin-bottom: 8px;" id="qrSurveyTitle">-</div>
-                <div style="font-size: 0.82rem; color: #059669; margin-bottom: 18px; background: #ECFDF5; padding: 6px 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; border: 1px solid #A7F3D0;">
-                    <i class="fas fa-infinity"></i> ลิงก์ถาวร ไม่มีวันหมดอายุ ใช้ได้ตลอดไป
+                <div style="font-size: 0.82rem; color: #047857; margin-bottom: 18px; background: #ECFDF5; padding: 6px 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; border: 1px solid #A7F3D0;">
+                    <i class="fas fa-infinity" aria-hidden="true"></i> ลิงก์ถาวร ไม่มีวันหมดอายุ ใช้ได้ตลอดไป
                 </div>
                 
                 <!-- QR Code Box -->
@@ -469,19 +566,17 @@
                 </div>
             </div>
             <div class="modal-footer" style="justify-content: center; gap: 10px; flex-wrap: wrap;">
-                <button type="button" class="btn btn-outline" onclick="copyQrLink()"><i class="fas fa-link"></i> คัดลอกลิงก์</button>
-                <button type="button" class="btn btn-primary" onclick="downloadQrCode()"><i class="fas fa-download"></i> ดาวน์โหลดภาพ QR Code</button>
-                <button type="button" class="btn btn-outline" onclick="printQrCode()"><i class="fas fa-print"></i> พิมพ์ใบตั้งโต๊ะ</button>
+                <button type="button" class="btn btn-outline" onclick="copyQrLink()"><i class="fas fa-link" aria-hidden="true"></i> คัดลอกลิงก์</button>
+                <button type="button" class="btn btn-primary" onclick="downloadQrCode()"><i class="fas fa-download" aria-hidden="true"></i> ดาวน์โหลดภาพ QR Code</button>
+                <button type="button" class="btn btn-outline" onclick="printQrCode()"><i class="fas fa-print" aria-hidden="true"></i> พิมพ์ใบตั้งโต๊ะ</button>
             </div>
         </div>
     </div>
 
     <div class="toast-container" id="toastContainer"></div>
 
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="../js/rating-templates.js?v=2.0"></script>
-    <script src="js/admin.js?v=2.5"></script>
-    <script src="js/survey-manager.js?v=2.9"></script>
+    <script src="js/admin.js?v=2.6"></script>
+    <script src="js/survey-manager.js?v=3.0"></script>
 </body>
 </html>

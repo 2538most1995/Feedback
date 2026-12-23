@@ -326,7 +326,7 @@ async function loadSurveysList() {
                 };
             });
 
-            container.innerHTML = `<label style="font-size: 0.8rem; font-weight: 600; color: var(--text-light); display: block; margin-bottom: 4px;">เลือกแบบประเมินที่ต้องการเปิดออกเกียรติบัตร</label><div id="certComboboxInner"></div>`;
+            container.innerHTML = `<span style="font-size: 0.8rem; font-weight: 600; color: var(--text-light); display: block; margin-bottom: 4px;">เลือกแบบประเมินที่ต้องการเปิดออกเกียรติบัตร</span><div id="certComboboxInner" style="min-width: 0; max-width: 100%;"></div>`;
 
             certSurveyCombobox = createCombobox({
                 container: '#certComboboxInner',

@@ -3,9 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="ระบบประเมินความพึงพอใจออนไลน์ เลือกแบบประเมินที่เปิดรับเพื่อร่วมแสดงความคิดเห็นและพัฒนาคุณภาพการให้บริการ">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="ระบบประเมินความพึงพอใจ">
+    <meta property="og:description" content="ร่วมประเมินความพึงพอใจออนไลน์ ความคิดเห็นของท่านมีคุณค่ายิ่งเพื่อพัฒนาคุณภาพการให้บริการ">
     <title>ระบบประเมินความพึงพอใจ</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=2.2">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/style.css?v=2.3">
 </head>
 <body>
     <!-- Top Navigation Bar with Admin Button -->
@@ -43,8 +52,8 @@
             
             <div class="survey-filter-bar">
                 <div class="search-input-wrapper">
-                    <i class="fas fa-search"></i>
-                    <input type="search" id="surveySearch" placeholder="ค้นหาชื่อแบบประเมิน หรือ หมวดหมู่..." autocomplete="off">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="surveySearch" aria-label="ค้นหาชื่อแบบประเมิน หรือ หมวดหมู่" placeholder="ค้นหาชื่อแบบประเมิน หรือ หมวดหมู่..." autocomplete="off">
                 </div>
             </div>
         </div>
@@ -114,6 +123,16 @@
 
             let allSurveys = [];
 
+            const escapeHtml = (text) => {
+                if (text === null || text === undefined) return '';
+                return String(text)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            };
+
             const renderSurveys = (surveys) => {
                 surveyGrid.innerHTML = '';
                 
@@ -135,30 +154,33 @@
                     const card = document.createElement('div');
                     card.className = 'survey-card animate-fade';
                     
-                    const descText = survey.description ? survey.description.replace(/<[^>]*>?/gm, '') : 'ไม่มีคำอธิบาย';
-                    const categoryText = survey.category ? survey.category : 'ทั่วไป';
-                    const responseCount = parseInt(survey.response_count) || 0;
+                    const rawDesc = survey.description ? String(survey.description).replace(/<[^>]*>?/gm, '') : 'ไม่มีคำอธิบาย';
+                    const descText = escapeHtml(rawDesc);
+                    const categoryText = escapeHtml(survey.category ? survey.category : 'ทั่วไป');
+                    const titleText = escapeHtml(survey.title || 'แบบประเมินความพึงพอใจ');
+                    const surveyId = encodeURIComponent(survey.id);
+                    const responseCount = parseInt(survey.response_count, 10) || 0;
 
                     card.innerHTML = `
                         <div>
                             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                                 <span class="survey-card-tag">${categoryText}</span>
-                                <span style="font-size: 0.75rem; color: var(--success); background: #ECFDF5; padding: 2px 8px; border-radius: 999px; font-weight: 500;">
-                                    <i class="fas fa-circle" style="font-size: 0.5rem; vertical-align: middle; margin-right: 2px;"></i> เปิดรับข้อมูล
+                                <span style="font-size: 0.75rem; color: #047857; background: #ECFDF5; padding: 3px 9px; border-radius: 999px; font-weight: 600; white-space: nowrap; flex-shrink: 0;">
+                                    <i class="fas fa-circle" aria-hidden="true" style="font-size: 0.5rem; vertical-align: middle; margin-right: 3px;"></i>เปิดรับข้อมูล
                                 </span>
                             </div>
                             <h3 class="survey-card-title">
-                                <a href="survey.html?id=${survey.id}">${survey.title}</a>
+                                <a href="survey.html?id=${surveyId}">${titleText}</a>
                             </h3>
                             <p class="survey-card-desc">${descText}</p>
                         </div>
                         <div class="survey-card-footer">
                             <span class="survey-respondent-count">
-                                <i class="fas fa-users" style="color: var(--primary);"></i>
+                                <i class="fas fa-users" aria-hidden="true" style="color: var(--primary);"></i>
                                 <span>${responseCount.toLocaleString()} ผู้ตอบ</span>
                             </span>
-                            <a href="survey.html?id=${survey.id}" class="btn btn-primary" style="padding: 0.55rem 1.15rem; font-size: 0.875rem; border-radius: 10px;">
-                                ทำแบบประเมิน <i class="fas fa-arrow-right" style="font-size: 0.8rem; margin-left: 2px;"></i>
+                            <a href="survey.html?id=${surveyId}" class="btn btn-primary" style="padding: 0.55rem 1.15rem; font-size: 0.875rem; border-radius: 10px;">
+                                ทำแบบประเมิน <i class="fas fa-arrow-right" aria-hidden="true" style="font-size: 0.8rem; margin-left: 2px;"></i>
                             </a>
                         </div>
                     `;
@@ -168,8 +190,10 @@
 
             const fetchSurveys = async () => {
                 loading.classList.remove('hidden');
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 15000);
                 try {
-                    const res = await fetch('api/surveys.php?public=1');
+                    const res = await fetch('api/surveys.php?public=1', { signal: controller.signal });
                     const json = await res.json();
                     
                     loading.classList.add('hidden');
@@ -182,6 +206,8 @@
                     loading.classList.add('hidden');
                     surveyCountBadge.textContent = 'เกิดข้อผิดพลาด';
                     emptyState.classList.remove('hidden');
+                } finally {
+                    clearTimeout(timer);
                 }
             };
 

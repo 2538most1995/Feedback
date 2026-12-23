@@ -3,10 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>หน้าหลัก - ระบบประเมินความพึงพอใจ</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css?v=2.5">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/admin.css?v=2.6">
     <style>
         /* Dashboard Scoped Layout & Polish */
         .dash-header-date {
@@ -314,6 +319,8 @@
             align-items: center;
             gap: 5px;
             white-space: nowrap;
+            min-height: 28px;
+            padding: 2px 4px;
         }
         .dash-card-link:hover {
             text-decoration: underline;
@@ -591,8 +598,8 @@
                 <a href="users.html" class="nav-item">
                     <i class="fas fa-user-cog"></i> จัดการผู้ใช้
                 </a>
-                <a href="../index.html" class="nav-item" target="_blank" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
-                    <i class="fas fa-external-link-alt"></i> ดูหน้าเว็บประเมิน
+                <a href="../index.html" class="nav-item" target="_blank" rel="noopener noreferrer" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
+                    <i class="fas fa-external-link-alt" aria-hidden="true"></i> ดูหน้าเว็บประเมิน
                 </a>
             </nav>
 
@@ -644,8 +651,8 @@
                         <a href="stats.html" class="dash-hero-btn-primary">
                             <i class="fas fa-chart-pie"></i> ดูรายงานสถิติ
                         </a>
-                        <a href="../index.html" target="_blank" class="dash-hero-btn-ghost">
-                            <i class="fas fa-external-link-alt"></i> หน้าเว็บประเมิน
+                        <a href="../index.html" target="_blank" rel="noopener noreferrer" class="dash-hero-btn-ghost">
+                            <i class="fas fa-external-link-alt" aria-hidden="true"></i> หน้าเว็บประเมิน
                         </a>
                     </div>
                 </section>
@@ -850,8 +857,8 @@
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="js/admin.js?v=2.5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="js/admin.js?v=2.6"></script>
     <script>
         let overviewDonutChart = null;
 

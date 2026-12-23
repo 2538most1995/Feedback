@@ -2,31 +2,104 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>ออกเกียรติบัตร - ระบบประเมินความพึงพอใจ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css?v=2.4">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/admin.css?v=2.6">
     <style>
         .cert-container {
             display: grid;
-            grid-template-columns: 360px 1fr;
+            grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
             gap: 24px;
             align-items: start;
+            max-width: 100%;
+        }
+        .cert-container > * {
+            min-width: 0;
+            max-width: 100%;
+        }
+        .cert-survey-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .cert-survey-picker {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1 1 320px;
+            min-width: 0;
+            max-width: 100%;
+        }
+        #certSurveyComboboxContainer {
+            flex: 1;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .cert-stepper-btn {
+            min-width: 28px;
+            min-height: 28px;
+            padding: 2px 8px;
+            font-size: 0.8rem;
+            line-height: 1;
+        }
+        .settings-panel input[type="range"] {
+            min-height: 28px;
+        }
+        .stage-zoom-btn {
+            background: rgba(15, 23, 42, 0.55);
+            color: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            border-radius: 8px;
+            min-width: 38px;
+            min-height: 36px;
+            padding: 6px 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, border-color 0.15s ease;
+            font-family: inherit;
+        }
+        .stage-zoom-btn:hover,
+        .stage-zoom-btn:focus-visible {
+            background: rgba(15, 23, 42, 0.85);
+            border-color: #FFFFFF;
+            outline: 2px solid #FFFFFF;
+            outline-offset: 2px;
         }
         @media (max-width: 1100px) {
             .cert-container {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .settings-panel {
+                max-height: none;
             }
         }
         @media (max-width: 700px) {
+            .cert-survey-picker {
+                flex-basis: 100%;
+            }
             .certificate-template-fields {
                 grid-template-columns: 1fr !important;
             }
             .certificate-color-grid {
                 grid-template-columns: 1fr !important;
+            }
+            .stage-wrapper {
+                padding: 14px;
+                min-height: 360px;
+                align-items: flex-start;
             }
         }
 
@@ -573,8 +646,8 @@
                 <a href="users.html" class="nav-item">
                     <i class="fas fa-user-cog"></i> จัดการผู้ใช้
                 </a>
-                <a href="../index.html" class="nav-item" target="_blank" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
-                    <i class="fas fa-external-link-alt"></i> ดูหน้าเว็บประเมิน
+                <a href="../index.html" class="nav-item" target="_blank" rel="noopener noreferrer" title="เปิดดูหน้าเว็บแบบประเมินสำหรับบุคคลทั่วไป">
+                    <i class="fas fa-external-link-alt" aria-hidden="true"></i> ดูหน้าเว็บประเมิน
                 </a>
             </nav>
             <div class="sidebar-footer">
@@ -583,8 +656,8 @@
                     <div class="user-name">แอดมิน ระบบ</div>
                     <div class="user-role">ผู้ดูแลระบบ</div>
                 </div>
-                <button class="logout-btn" onclick="logout()" title="ออกจากระบบ">
-                    <i class="fas fa-sign-out-alt"></i>
+                <button type="button" class="logout-btn" onclick="logout()" title="ออกจากระบบ" aria-label="ออกจากระบบ">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
                 </button>
             </div>
         </aside>
@@ -593,31 +666,31 @@
         <main class="main-content">
             <header class="top-header">
                 <div class="header-left">
-                    <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
+                    <button type="button" class="mobile-toggle" id="mobileToggle" aria-label="เปิดเมนูนำทาง"><i class="fas fa-bars" aria-hidden="true"></i></button>
                     <h1 class="page-title">ระบบออกเกียรติบัตร (Certificate Designer)</h1>
                 </div>
                 <div class="header-right">
                     <div style="display: flex; gap: 10px; align-items: center;">
-                        <button type="button" class="btn btn-outline" id="previewCertBtn" onclick="previewCertificatePdf()"><i class="fas fa-file-pdf"></i> <span>พรีวิว PDF</span></button>
-                        <button type="button" class="btn btn-primary" id="saveCertBtn" onclick="saveCertificateConfig()"><i class="fas fa-save"></i> <span>บันทึกการตั้งค่า</span></button>
+                        <button type="button" class="btn btn-outline" id="previewCertBtn" onclick="previewCertificatePdf()"><i class="fas fa-file-pdf" aria-hidden="true"></i> <span>พรีวิว PDF</span></button>
+                        <button type="button" class="btn btn-primary" id="saveCertBtn" onclick="saveCertificateConfig()"><i class="fas fa-save" aria-hidden="true"></i> <span>บันทึกการตั้งค่า</span></button>
                     </div>
                 </div>
             </header>
 
             <div class="content-area animate-fade has-sticky-bar">
                 <!-- Select Survey Bar -->
-                <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-                        <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 280px;">
-                            <i class="fas fa-clipboard-list fa-lg" style="color: var(--primary);"></i>
-                            <div style="flex: 1;" id="certSurveyComboboxContainer">
-                                <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-light); display: block; margin-bottom: 4px;">เลือกแบบประเมินที่ต้องการเปิดออกเกียรติบัตร</label>
+                <div class="card" style="margin-bottom: 20px; padding: 16px 20px; overflow: visible;">
+                    <div class="cert-survey-bar">
+                        <div class="cert-survey-picker">
+                            <i class="fas fa-clipboard-list fa-lg" aria-hidden="true" style="color: var(--primary); flex-shrink: 0;"></i>
+                            <div id="certSurveyComboboxContainer">
+                                <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-light); display: block; margin-bottom: 4px;">เลือกแบบประเมินที่ต้องการเปิดออกเกียรติบัตร</span>
                                 <div class="skeleton" style="height: 44px; width: 100%;"></div>
                             </div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 12px; background: #F8FAFC; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);">
+                        <div style="display: flex; align-items: center; gap: 12px; background: #F8FAFC; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); flex: 0 1 auto; max-width: 100%;">
                             <label class="switch">
-                                <input type="checkbox" id="enableCertToggle" onchange="toggleCertEnabled()">
+                                <input type="checkbox" id="enableCertToggle" aria-labelledby="enableCertLabel" onchange="toggleCertEnabled()">
                                 <span class="slider"></span>
                             </label>
                             <div>
@@ -698,7 +771,7 @@
                             </div>
 
                             <div id="customBgUploadBox" style="display:none; margin-top: 10px;">
-                                <label class="form-label" style="font-size: 0.85rem;">อัปโหลดรูปพื้นหลังของคุณเอง (A4 แนวนอน)</label>
+                                <label class="form-label" for="bgImageInput" style="font-size: 0.85rem;">อัปโหลดรูปพื้นหลังของคุณเอง (A4 แนวนอน)</label>
                                 <input type="file" id="bgImageInput" accept="image/*" class="form-control" onchange="handleBgImageUpload(event)">
                                 <div class="form-hint">แนะนำขนาด 2480 × 1754 px (300 DPI) หรืออัตราส่วน 1.414:1</div>
                             </div>
@@ -706,13 +779,13 @@
 
                         <!-- Logo & Branding -->
                         <div class="settings-section">
-                            <div class="section-heading"><i class="fas fa-image"></i> 2. โลโก้หน่วยงาน / ตราสัญลักษณ์</div>
+                            <div class="section-heading"><i class="fas fa-image" aria-hidden="true"></i> 2. โลโก้หน่วยงาน / ตราสัญลักษณ์</div>
                             <div class="form-group" style="margin-bottom: 10px;">
-                                <label class="form-label" style="font-size: 0.85rem;">อัปโหลดโลโก้ (PNG โปร่งใส)</label>
+                                <label class="form-label" for="logoImageInput" style="font-size: 0.85rem;">อัปโหลดโลโก้ (PNG โปร่งใส)</label>
                                 <input type="file" id="logoImageInput" accept="image/*" class="form-control" onchange="handleLogoUpload(event)">
                             </div>
                             <div style="display: flex; gap: 10px; align-items: center;">
-                                <label style="font-size: 0.85rem; color: var(--text-light);">ขนาดโลโก้:</label>
+                                <label for="logoSizeRange" style="font-size: 0.85rem; color: var(--text-light);">ขนาดโลโก้:</label>
                                 <input type="range" id="logoSizeRange" min="30" max="320" value="70" style="flex:1;" oninput="updateLogoSize(this.value)">
                                 <span id="logoSizeVal" style="font-size: 0.8rem; font-weight: 600;">70px</span>
                             </div>
@@ -720,83 +793,83 @@
 
                         <!-- Text Elements Editor -->
                         <div class="settings-section">
-                            <div class="section-heading"><i class="fas fa-font"></i> 3. ข้อความและขนาดตัวอักษรในเกียรติบัตร</div>
+                            <div class="section-heading"><i class="fas fa-font" aria-hidden="true"></i> 3. ข้อความและขนาดตัวอักษรในเกียรติบัตร</div>
                             <div class="form-hint" style="margin-bottom: 12px; background: #EEF2FF; color: #4338CA; padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; line-height: 1.5;">
-                                <div><i class="fas fa-mouse"></i> <strong>ดับเบิลคลิก (Double-Click)</strong> ที่ข้อความบนเกียรติบัตร เพื่อพิมพ์แก้ไขได้ทันที (ตำแหน่งจะไม่เลื่อน)</div>
-                                <div style="margin-top: 4px;"><i class="fas fa-expand-arrows-alt"></i> <strong>คลิกที่องค์ประกอบ</strong> จะมีปุ่ม <strong>[+ ขยาย] [- ย่อ]</strong> และจุดจับมุมเพื่อปรับขนาดด้วยเมาส์</div>
+                                <div><i class="fas fa-mouse" aria-hidden="true"></i> <strong>ดับเบิลคลิก (Double-Click)</strong> ที่ข้อความบนเกียรติบัตร เพื่อพิมพ์แก้ไขได้ทันที (ตำแหน่งจะไม่เลื่อน)</div>
+                                <div style="margin-top: 4px;"><i class="fas fa-expand-arrows-alt" aria-hidden="true"></i> <strong>คลิกที่องค์ประกอบ</strong> จะมีปุ่ม <strong>[+ ขยาย] [- ย่อ]</strong> และจุดจับมุมเพื่อปรับขนาดด้วยเมาส์</div>
                             </div>
                             
                             <!-- Title Setting -->
                             <div class="form-group" style="margin-bottom: 12px; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                                <label class="form-label" style="font-size: 0.85rem; font-weight: 700; color: #1E293B;">หัวข้อเกียรติบัตร (Title)</label>
+                                <label class="form-label" for="inputTitle" style="font-size: 0.85rem; font-weight: 700; color: #1E293B;">หัวข้อเกียรติบัตร (Title)</label>
                                 <textarea class="form-control" id="inputTitle" rows="1" oninput="updateText('title', this.value)">เกียรติบัตร</textarea>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
-                                    <span style="font-size: 0.78rem; color: var(--text-light);">ขนาดหัวข้อ:</span>
+                                    <label for="sizeRange_title" style="font-size: 0.78rem; color: var(--text-light);">ขนาดหัวข้อ:</label>
                                     <div style="display: flex; align-items: center; gap: 6px;">
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('title', -2)">-</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="ลดขนาดหัวข้อ" onclick="stepFontSize('title', -2)">-</button>
                                         <input type="range" id="sizeRange_title" min="16" max="72" value="34" style="width: 80px;" oninput="updateFontSize('title', this.value)">
                                         <span id="sizeVal_title" style="font-size: 0.8rem; font-weight: 700; min-width: 36px; text-align: right;">34px</span>
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('title', 2)">+</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="เพิ่มขนาดหัวข้อ" onclick="stepFontSize('title', 2)">+</button>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Subtitle Setting -->
                             <div class="form-group" style="margin-bottom: 12px; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                                <label class="form-label" style="font-size: 0.85rem; font-weight: 600;">คำเกริ่นนำ (Subtitle)</label>
+                                <label class="form-label" for="inputSubtitle" style="font-size: 0.85rem; font-weight: 600;">คำเกริ่นนำ (Subtitle)</label>
                                 <textarea class="form-control" id="inputSubtitle" rows="1" oninput="updateText('subtitle', this.value)">มอบให้ไว้เพื่อแสดงว่า</textarea>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
-                                    <span style="font-size: 0.78rem; color: var(--text-light);">ขนาดคำเกริ่น:</span>
+                                    <label for="sizeRange_subtitle" style="font-size: 0.78rem; color: var(--text-light);">ขนาดคำเกริ่น:</label>
                                     <div style="display: flex; align-items: center; gap: 6px;">
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('subtitle', -2)">-</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="ลดขนาดคำเกริ่น" onclick="stepFontSize('subtitle', -2)">-</button>
                                         <input type="range" id="sizeRange_subtitle" min="12" max="40" value="17" style="width: 80px;" oninput="updateFontSize('subtitle', this.value)">
                                         <span id="sizeVal_subtitle" style="font-size: 0.8rem; font-weight: 700; min-width: 36px; text-align: right;">17px</span>
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('subtitle', 2)">+</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="เพิ่มขนาดคำเกริ่น" onclick="stepFontSize('subtitle', 2)">+</button>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Recipient Setting -->
                             <div class="form-group" style="margin-bottom: 12px; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                                <label class="form-label" style="font-size: 0.85rem; font-weight: 700; color: #4F46E5;">ชื่อผู้รับ (Recipient Tag)</label>
+                                <label class="form-label" for="inputRecipient" style="font-size: 0.85rem; font-weight: 700; color: #4338CA;">ชื่อผู้รับ (Recipient Tag)</label>
                                 <textarea class="form-control" id="inputRecipient" rows="1" oninput="updateText('recipient', this.value)">{name}</textarea>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
-                                    <span style="font-size: 0.78rem; color: var(--text-light);">ขนาดชื่อผู้รับ:</span>
+                                    <label for="sizeRange_recipient" style="font-size: 0.78rem; color: var(--text-light);">ขนาดชื่อผู้รับ:</label>
                                     <div style="display: flex; align-items: center; gap: 6px;">
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('recipient', -2)">-</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="ลดขนาดชื่อผู้รับ" onclick="stepFontSize('recipient', -2)">-</button>
                                         <input type="range" id="sizeRange_recipient" min="16" max="64" value="28" style="width: 80px;" oninput="updateFontSize('recipient', this.value)">
                                         <span id="sizeVal_recipient" style="font-size: 0.8rem; font-weight: 700; min-width: 36px; text-align: right;">28px</span>
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('recipient', 2)">+</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="เพิ่มขนาดชื่อผู้รับ" onclick="stepFontSize('recipient', 2)">+</button>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Body Setting -->
                             <div class="form-group" style="margin-bottom: 12px; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                                <label class="form-label" style="font-size: 0.85rem; font-weight: 600;">ข้อความบรรยายการเข้าร่วม (Body)</label>
+                                <label class="form-label" for="inputBody" style="font-size: 0.85rem; font-weight: 600;">ข้อความบรรยายการเข้าร่วม (Body)</label>
                                 <textarea class="form-control" id="inputBody" rows="4" oninput="updateText('body', this.value)">ได้ผ่านการตอบแบบประเมินความพึงพอใจและมีส่วนร่วมในการพัฒนาการให้บริการ ให้ไว้ ณ วันที่ {date} ขอให้มีความสุขความเจริญก้าวหน้ายิ่งขึ้นไป</textarea>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
-                                    <span style="font-size: 0.78rem; color: var(--text-light);">ขนาดข้อความบรรยาย:</span>
+                                    <label for="sizeRange_body" style="font-size: 0.78rem; color: var(--text-light);">ขนาดข้อความบรรยาย:</label>
                                     <div style="display: flex; align-items: center; gap: 6px;">
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('body', -2)">-</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="ลดขนาดข้อความบรรยาย" onclick="stepFontSize('body', -2)">-</button>
                                         <input type="range" id="sizeRange_body" min="11" max="36" value="15" style="width: 80px;" oninput="updateFontSize('body', this.value)">
                                         <span id="sizeVal_body" style="font-size: 0.8rem; font-weight: 700; min-width: 36px; text-align: right;">15px</span>
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('body', 2)">+</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="เพิ่มขนาดข้อความบรรยาย" onclick="stepFontSize('body', 2)">+</button>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Date Setting -->
                             <div class="form-group" style="margin-bottom: 12px; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                                <label class="form-label" style="font-size: 0.85rem; font-weight: 600;">วันที่ออกเกียรติบัตร</label>
+                                <label class="form-label" for="inputDate" style="font-size: 0.85rem; font-weight: 600;">วันที่ออกเกียรติบัตร</label>
                                 <textarea class="form-control" id="inputDate" rows="1" oninput="updateText('date', this.value)">{date}</textarea>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
-                                    <span style="font-size: 0.78rem; color: var(--text-light);">ขนาดวันที่:</span>
+                                    <label for="sizeRange_date" style="font-size: 0.78rem; color: var(--text-light);">ขนาดวันที่:</label>
                                     <div style="display: flex; align-items: center; gap: 6px;">
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('date', -2)">-</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="ลดขนาดวันที่" onclick="stepFontSize('date', -2)">-</button>
                                         <input type="range" id="sizeRange_date" min="10" max="32" value="14" style="width: 80px;" oninput="updateFontSize('date', this.value)">
                                         <span id="sizeVal_date" style="font-size: 0.8rem; font-weight: 700; min-width: 36px; text-align: right;">14px</span>
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('date', 2)">+</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="เพิ่มขนาดวันที่" onclick="stepFontSize('date', 2)">+</button>
                                     </div>
                                 </div>
                             </div>
@@ -804,7 +877,7 @@
 
                         <!-- Text Colors -->
                         <div class="settings-section">
-                            <div class="section-heading"><i class="fas fa-palette"></i> 4. สีตัวอักษร</div>
+                            <div class="section-heading"><i class="fas fa-palette" aria-hidden="true"></i> 4. สีตัวอักษร</div>
                             <div class="form-hint" style="margin-bottom: 10px; background: #F0FDF4; color: #166534; padding: 8px 10px; border-radius: 8px; font-size: 0.78rem; line-height: 1.5;">
                                 เลือกสีด้านล่างเพื่อเปลี่ยนทั้งข้อความ หรือดับเบิลคลิกข้อความบนเกียรติบัตร แล้วลากเมาส์คลุมเฉพาะคำก่อนเลือกสีจากแถบลอย
                             </div>
@@ -821,32 +894,32 @@
 
                         <!-- Signatures & Authority -->
                         <div class="settings-section">
-                            <div class="section-heading"><i class="fas fa-signature"></i> 5. ผู้ลงนาม / รูปลายเซ็น (แยกขยายอิสระ)</div>
+                            <div class="section-heading"><i class="fas fa-signature" aria-hidden="true"></i> 5. ผู้ลงนาม / รูปลายเซ็น (แยกขยายอิสระ)</div>
                             <div class="form-group" style="margin-bottom: 10px; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                                <label class="form-label" style="font-size: 0.85rem; font-weight: 600;">ชื่อและตำแหน่งผู้มีอำนาจลงนาม</label>
-                                <textarea class="form-control" id="inputIssuerName" rows="1" style="margin-bottom: 6px;" oninput="updateText('issuerName', this.value)">ผู้ช่วยศาสตราจารย์ ดร.สมชาย ใจดี</textarea>
-                                <textarea class="form-control" id="inputIssuerTitle" rows="2" oninput="updateText('issuerTitle', this.value)">ผู้อำนวยการศูนย์บริการและพัฒนา</textarea>
+                                <label class="form-label" for="inputIssuerName" style="font-size: 0.85rem; font-weight: 600;">ชื่อและตำแหน่งผู้มีอำนาจลงนาม</label>
+                                <textarea class="form-control" id="inputIssuerName" rows="1" style="margin-bottom: 6px;" aria-label="ชื่อผู้มีอำนาจลงนาม" oninput="updateText('issuerName', this.value)">ผู้ช่วยศาสตราจารย์ ดร.สมชาย ใจดี</textarea>
+                                <textarea class="form-control" id="inputIssuerTitle" rows="2" aria-label="ตำแหน่งผู้มีอำนาจลงนาม" oninput="updateText('issuerTitle', this.value)">ผู้อำนวยการศูนย์บริการและพัฒนา</textarea>
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
-                                    <span style="font-size: 0.78rem; color: var(--text-light);">ขนาดชื่อผู้ลงนาม:</span>
+                                    <label for="sizeRange_issuer" style="font-size: 0.78rem; color: var(--text-light);">ขนาดชื่อผู้ลงนาม:</label>
                                     <div style="display: flex; align-items: center; gap: 6px;">
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('issuer', -2)">-</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="ลดขนาดชื่อผู้ลงนาม" onclick="stepFontSize('issuer', -2)">-</button>
                                         <input type="range" id="sizeRange_issuer" min="11" max="36" value="15" style="width: 80px;" oninput="updateFontSize('issuer', this.value)">
                                         <span id="sizeVal_issuer" style="font-size: 0.8rem; font-weight: 700; min-width: 36px; text-align: right;">15px</span>
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('issuer', 2)">+</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="เพิ่มขนาดชื่อผู้ลงนาม" onclick="stepFontSize('issuer', 2)">+</button>
                                     </div>
                                 </div>
                             </div>
                             
                             <div class="form-group" style="margin-bottom: 10px; background: #F8FAFC; padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-                                <label class="form-label" style="font-size: 0.85rem; font-weight: 600;">รูปภาพลายเซ็น (PNG โปร่งใส)</label>
+                                <label class="form-label" for="signatureImageInput" style="font-size: 0.85rem; font-weight: 600;">รูปภาพลายเซ็น (PNG โปร่งใส)</label>
                                 <input type="file" id="signatureImageInput" accept="image/*" class="form-control" onchange="handleSignatureUpload(event)">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
-                                    <span style="font-size: 0.78rem; color: var(--text-light);">ขนาดลายเซ็น:</span>
+                                    <label for="signatureSizeRange" style="font-size: 0.78rem; color: var(--text-light);">ขนาดลายเซ็น:</label>
                                     <div style="display: flex; align-items: center; gap: 6px;">
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('signature', -5)">-</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="ลดขนาดลายเซ็น" onclick="stepFontSize('signature', -5)">-</button>
                                         <input type="range" id="signatureSizeRange" min="20" max="260" value="50" style="width: 120px;" oninput="updateSignatureSize(this.value)">
                                         <span id="signatureSizeVal" style="font-size: 0.8rem; font-weight: 700; min-width: 36px; text-align: right;">50px</span>
-                                        <button type="button" class="btn btn-sm btn-outline" style="padding: 1px 7px; font-size: 0.75rem;" onclick="stepFontSize('signature', 5)">+</button>
+                                        <button type="button" class="btn btn-sm btn-outline cert-stepper-btn" aria-label="เพิ่มขนาดลายเซ็น" onclick="stepFontSize('signature', 5)">+</button>
                                     </div>
                                 </div>
                             </div>
@@ -869,9 +942,9 @@
                                 <span><i class="fas fa-arrows-alt text-primary"></i> <strong>คลิกลาก:</strong> ย้ายตำแหน่ง</span>
                             </div>
                             <div style="display: flex; gap: 8px;">
-                                <button type="button" class="btn btn-sm btn-outline" style="color:white; border-color:rgba(255,255,255,0.4);" onclick="zoomStage(0.9)"><i class="fas fa-search-minus"></i></button>
-                                <button type="button" class="btn btn-sm btn-outline" style="color:white; border-color:rgba(255,255,255,0.4);" onclick="zoomStage(1.0)">100%</button>
-                                <button type="button" class="btn btn-sm btn-outline" style="color:white; border-color:rgba(255,255,255,0.4);" onclick="zoomStage(1.1)"><i class="fas fa-search-plus"></i></button>
+                                <button type="button" class="stage-zoom-btn" onclick="zoomStage(0.9)" title="ย่อพรีวิว" aria-label="ย่อพรีวิว"><i class="fas fa-search-minus" aria-hidden="true"></i></button>
+                                <button type="button" class="stage-zoom-btn" onclick="zoomStage(1.0)" title="ซูม 100%" aria-label="ซูม 100%">100%</button>
+                                <button type="button" class="stage-zoom-btn" onclick="zoomStage(1.1)" title="ขยายพรีวิว" aria-label="ขยายพรีวิว"><i class="fas fa-search-plus" aria-hidden="true"></i></button>
                             </div>
                         </div>
 
@@ -994,7 +1067,7 @@
     <!-- Scripts: html2canvas & jsPDF for 100% Full-bleed A4 PDF Generation -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="js/admin.js?v=2.4"></script>
+    <script src="js/admin.js?v=2.6"></script>
     <script src="js/certificates.js?v=4.2"></script>
 </body>
 </html>

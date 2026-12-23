@@ -1,18 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
-
 :root {
     --primary: #4F46E5;
     --primary-light: #818CF8;
     --primary-dark: #3730A3;
     --accent: #F59E0B;
     --accent-hover: #D97706;
-    --success: #10B981;
-    --error: #EF4444;
+    --success: #047857;
+    --error: #DC2626;
     --bg: #F0F2F8;
     --card-bg: #FFFFFF;
     --text-primary: #1E293B;
-    --text-secondary: #64748B;
-    --text-muted: #94A3B8;
+    --text-secondary: #475569;
+    --text-muted: #526071;
     --border: #E2E8F0;
     --border-focus: #818CF8;
     
@@ -591,6 +589,11 @@ select:focus {
     color: var(--text-secondary);
     text-decoration: none;
     transition: color 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 36px;
+    padding: 0.25rem 0.4rem;
 }
 
 .footer-links a:hover {
@@ -608,6 +611,16 @@ select:focus {
     .navbar {
         min-height: 56px;
         padding: 0.5rem 0;
+        gap: 0.6rem;
+    }
+
+    .brand-link {
+        min-width: 0;
+        gap: 0.55rem;
+    }
+
+    .brand-text {
+        min-width: 0;
     }
 
     .brand-icon {
@@ -617,17 +630,23 @@ select:focus {
     }
 
     .brand-title {
-        font-size: 0.95rem;
+        font-size: 0.92rem;
+        line-height: 1.25;
     }
 
     .brand-subtitle {
         font-size: 0.68rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .btn-admin-nav {
         padding: 0.45rem 0.85rem;
-        font-size: 0.8rem;
-        min-height: 36px;
+        font-size: 0.78rem;
+        min-height: 38px;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
     
     .hero-banner {
@@ -670,5 +689,22 @@ select:focus {
 
     .footer-links {
         justify-content: center;
+    }
+}
+
+@media (max-width: 440px) {
+    .brand-subtitle {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }

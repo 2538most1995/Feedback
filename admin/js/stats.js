@@ -688,7 +688,7 @@ function getPublicReportUrl() {
     return `${baseUrl}/report.html?id=${encodeURIComponent(currentSurveyId)}&token=${encodeURIComponent(currentStatsData.share_token)}`;
 }
 
-function openShareReportModal() {
+async function openShareReportModal() {
     const shareUrl = getPublicReportUrl();
     if (!shareUrl) {
         showToast('กรุณาเลือกแบบประเมินก่อนแชร์รายงาน', 'warning');
@@ -709,6 +709,9 @@ function openShareReportModal() {
 
     if (qrBox) {
         qrBox.innerHTML = '';
+        if (typeof QRCode === 'undefined' && typeof loadExternalScript === 'function') {
+            try { await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'); } catch (_) {}
+        }
         if (typeof QRCode !== 'undefined') {
             new QRCode(qrBox, {
                 text: shareUrl,
@@ -845,6 +848,10 @@ async function exportToExcel() {
 
     try {
         showToast('กำลังเตรียมข้อมูลสำหรับส่งออก...', 'info');
+
+        if (typeof XLSX === 'undefined' && typeof loadExternalScript === 'function') {
+            await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js');
+        }
 
         const res = await api(`../api/stats.php?type=export&id=${currentSurveyId}`);
         if (!res || !res.success) {

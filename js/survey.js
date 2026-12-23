@@ -36,10 +36,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (loading) loading.classList.remove('hidden');
         if (surveyContainer) surveyContainer.classList.add('hidden');
 
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
         try {
             const previewQuery = isPreview ? '&preview=1' : '';
             const res = await fetch(`api/surveys.php?id=${encodeURIComponent(surveyId)}&public=1${previewQuery}`, {
-                credentials: 'include'
+                credentials: 'include',
+                signal: controller.signal
             });
 
             const json = await res.json();
@@ -64,10 +67,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (surveyContainer) surveyContainer.classList.remove('hidden');
         } catch (error) {
-            console.error('Error fetching survey:', error);
-            if (surveyContainer) surveyContainer.classList.remove('hidden');
             const meta = error && error.surveyMeta ? error.surveyMeta : null;
             const isClosedOrDraft = error && error.httpStatus === 403;
+            if (!isClosedOrDraft) {
+                console.error('Error fetching survey:', error);
+            }
+            if (surveyContainer) surveyContainer.classList.remove('hidden');
 
             if (surveyCategory) {
                 surveyCategory.textContent = (meta && meta.category) ? meta.category : 'แจ้งเตือน';
@@ -102,6 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (submitBtn) submitBtn.style.display = 'none';
             }
         } finally {
+            clearTimeout(timer);
             if (loading) loading.classList.add('hidden');
         }
     };
@@ -217,13 +223,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                     html += `</div></div>`;
                 } else if (qType === 'dropdown') {
+                    const inputId = `q_input_${q.id}`;
                     html += `
                         <div style="margin-bottom: 0.5rem;">
-                            <p style="font-weight: 600; font-size: 1rem; margin-bottom: 10px; color: var(--text);">
+                            <label for="${inputId}" style="display: block; font-weight: 600; font-size: 1rem; margin-bottom: 10px; color: var(--text);">
                                 ${questionIndex}. ${escapeHtml(q.question_text)} ${reqStar}
-                            </p>
+                            </label>
                             ${descriptionHtml}
-                            <select class="form-control" name="q_${q.id}" style="width: 100%; border-radius: 8px; padding: 11px 12px;" ${isRequired ? 'required' : ''}>
+                            <select id="${inputId}" class="form-control" name="q_${q.id}" style="width: 100%; border-radius: 8px; padding: 11px 12px;" ${isRequired ? 'required' : ''}>
                                 <option value="">-- กรุณาเลือก --</option>
                                 ${options.map(opt => `<option value="${escapeHtmlAttr(opt)}">${escapeHtml(opt)}</option>`).join('')}
                             </select>
@@ -249,14 +256,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                     html += `</div></div>`;
                 } else if (qType === 'text') {
+                    const inputId = `q_input_${q.id}`;
                     html += `
                         <div style="margin-bottom: 0.5rem;">
-                            <p style="font-weight: 600; font-size: 1rem; margin-bottom: 8px; color: var(--text);">
-                                <i class="fas fa-comment-dots" style="color:var(--primary); margin-right:6px;"></i>
+                            <label for="${inputId}" style="display: block; font-weight: 600; font-size: 1rem; margin-bottom: 8px; color: var(--text);">
+                                <i class="fas fa-comment-dots" aria-hidden="true" style="color:var(--primary); margin-right:6px;"></i>
                                 ${questionIndex}. ${escapeHtml(q.question_text)} ${reqStar}
-                            </p>
+                            </label>
                             ${descriptionHtml}
-                            <textarea class="form-control" name="q_${q.id}" rows="3" placeholder="พิมพ์คำตอบหรือข้อเสนอแนะที่นี่..." style="width: 100%; border-radius: 8px; padding: 10px 12px;" ${isRequired ? 'required' : ''}></textarea>
+                            <textarea id="${inputId}" class="form-control" name="q_${q.id}" rows="3" placeholder="พิมพ์คำตอบหรือข้อเสนอแนะที่นี่..." style="width: 100%; border-radius: 8px; padding: 10px 12px;" ${isRequired ? 'required' : ''}></textarea>
                         </div>
                     `;
                 }
@@ -279,6 +287,50 @@ document.addEventListener('DOMContentLoaded', () => {
                 }, 250);
             }
         };
+
+        const draftKey = `survey_draft_${surveyId}`;
+        const saveDraftToSession = () => {
+            try {
+                const draft = {};
+                const fd = new FormData(surveyForm);
+                for (const [k, v] of fd.entries()) {
+                    if (k.endsWith('[]')) {
+                        if (!Array.isArray(draft[k])) draft[k] = [];
+                        draft[k].push(v);
+                    } else {
+                        draft[k] = v;
+                    }
+                }
+                sessionStorage.setItem(draftKey, JSON.stringify(draft));
+            } catch (_) {}
+        };
+        const restoreDraftFromSession = () => {
+            try {
+                const raw = sessionStorage.getItem(draftKey);
+                if (!raw) return;
+                const draft = JSON.parse(raw);
+                Object.entries(draft).forEach(([k, v]) => {
+                    if (k.endsWith('[]') && Array.isArray(v)) {
+                        surveyForm.querySelectorAll(`input[type="checkbox"][name="${CSS.escape(k)}"]`).forEach(cb => {
+                            cb.checked = v.includes(cb.value);
+                        });
+                    } else {
+                        const radios = surveyForm.querySelectorAll(`input[type="radio"][name="${CSS.escape(k)}"]`);
+                        if (radios.length > 0) {
+                            radios.forEach(r => { if (r.value === String(v)) r.checked = true; });
+                        } else {
+                            const field = surveyForm.querySelector(`[name="${CSS.escape(k)}"]`);
+                            if (field) field.value = v;
+                        }
+                    }
+                });
+            } catch (_) {}
+        };
+        if (surveyForm) {
+            restoreDraftFromSession();
+            surveyForm.addEventListener('change', saveDraftToSession);
+            surveyForm.addEventListener('input', saveDraftToSession);
+        }
 
         if (typeof RatingTemplates !== 'undefined') {
             RatingTemplates.bindInteractions(formContent, {
@@ -378,23 +430,27 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             const submitBtn = surveyForm.querySelector('button[type="submit"]');
+            const submitController = new AbortController();
+            const submitTimer = setTimeout(() => submitController.abort(), 15000);
 
             try {
                 if (submitBtn) {
                     submitBtn.disabled = true;
-                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังส่งแบบประเมิน...';
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> กำลังส่งแบบประเมิน...';
                 }
 
                 const res = await fetch('api/responses.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
+                    signal: submitController.signal,
                     body: JSON.stringify(payload)
                 });
 
                 const json = await res.json();
 
                 if (json.success) {
+                    try { sessionStorage.removeItem(`survey_draft_${surveyId}`); } catch (_) {}
                     surveyContainer.classList.add('hidden');
                     thankYou.classList.remove('hidden');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -406,21 +462,32 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } catch (error) {
                 console.error('Submit error:', error);
-                alert(error.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
+                const msg = error && error.name === 'AbortError'
+                    ? 'การส่งข้อมูลใช้เวลานานเกินไป คำตอบของท่านยังถูกเก็บไว้ในหน้านี้ กรุณากดส่งอีกครั้ง'
+                    : (error.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง (คำตอบของท่านยังไม่สูญหาย)');
+                alert(msg);
 
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> ส่งแบบประเมิน';
+                    submitBtn.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i> ส่งแบบประเมิน';
                 }
+            } finally {
+                clearTimeout(submitTimer);
             }
         });
     }
 
-    // Modal helper
+    // Modal helper + Escape dismissal
     window.closeCertModal = function() {
         const modal = document.getElementById('certModal');
         if (modal) modal.style.display = 'none';
     };
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('certModal');
+            if (modal && modal.style.display !== 'none') window.closeCertModal();
+        }
+    });
 
     function isLineBrowser() {
         const ua = (navigator.userAgent || '') + ' ' + (navigator.vendor || '');

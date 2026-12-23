@@ -1,5 +1,65 @@
 // Common Admin JS - Real API Integration
 
+// Grapheme-safe avatar initials (preserves Thai combining vowels and tone marks)
+function getAvatarInitials(name, fallback = 'AD') {
+    const cleaned = String(name || '').trim();
+    if (!cleaned) return fallback;
+    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+        const segmenter = new Intl.Segmenter('th', { granularity: 'grapheme' });
+        const graphemes = Array.from(segmenter.segment(cleaned), s => s.segment).filter(ch => ch.trim() !== '');
+        if (graphemes.length > 0) {
+            return graphemes.slice(0, 2).join('').toUpperCase();
+        }
+    }
+    return Array.from(cleaned).slice(0, 2).join('').toUpperCase();
+}
+
+// Lazy-load external CDN scripts on demand (deduplicated)
+const _externalScriptPromises = new Map();
+function loadExternalScript(src) {
+    if (_externalScriptPromises.has(src)) return _externalScriptPromises.get(src);
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+        const resolved = Promise.resolve(true);
+        _externalScriptPromises.set(src, resolved);
+        return resolved;
+    }
+    const p = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.crossOrigin = 'anonymous';
+        s.referrerPolicy = 'no-referrer';
+        s.onload = () => resolve(true);
+        s.onerror = () => {
+            _externalScriptPromises.delete(src);
+            reject(new Error(`Failed to load script: ${src}`));
+        };
+        document.head.appendChild(s);
+    });
+    _externalScriptPromises.set(src, p);
+    return p;
+}
+
+// Light-dismiss fallback for <dialog closedby="any"> on browsers without closedBy support
+function attachDialogLightDismiss(dialogEl) {
+    if (!dialogEl || dialogEl.dataset.lightDismissBound === '1') return;
+    dialogEl.dataset.lightDismissBound = '1';
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+        dialogEl.addEventListener('click', (event) => {
+            if (event.target !== dialogEl) return;
+            const rect = dialogEl.getBoundingClientRect();
+            const isDialogContent = (
+                rect.top <= event.clientY &&
+                event.clientY <= rect.top + rect.height &&
+                rect.left <= event.clientX &&
+                event.clientX <= rect.left + rect.width
+            );
+            if (!isDialogContent) dialogEl.close();
+        });
+    }
+}
+
 // Auth check using PHP sessions
 async function checkAuth() {
     if (window.location.href.includes('login.html')) return false;
@@ -21,7 +81,7 @@ async function checkAuth() {
         }
         const avatarEl = document.querySelector('.user-avatar');
         if (avatarEl && adminData.fullname) {
-            avatarEl.textContent = adminData.fullname.substring(0, 2).toUpperCase();
+            avatarEl.textContent = getAvatarInitials(adminData.fullname);
         }
         return true;
     } catch (err) {
@@ -53,6 +113,14 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(backdrop);
     }
 
+    // Ensure accessible labels on common admin header/sidebar buttons
+    if (mobileToggle && !mobileToggle.getAttribute('aria-label')) {
+        mobileToggle.setAttribute('aria-label', 'เปิดเมนูนำทาง');
+    }
+    document.querySelectorAll('.logout-btn').forEach(btn => {
+        if (!btn.getAttribute('aria-label')) btn.setAttribute('aria-label', 'ออกจากระบบ');
+    });
+
     // Add close button inside sidebar header if not present
     if (sidebar) {
         const logo = sidebar.querySelector('.sidebar-logo');
@@ -60,8 +128,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const logoText = logo.innerHTML;
             logo.innerHTML = `
                 <div class="sidebar-logo-brand">${logoText}</div>
-                <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" title="ปิดเมนู">
-                    <i class="fas fa-times"></i>
+                <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" title="ปิดเมนู" aria-label="ปิดเมนู">
+                    <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             `;
             const closeBtn = logo.querySelector('#sidebarCloseBtn');
@@ -160,9 +228,12 @@ function showToast(message, type = 'success') {
         info: 'fas fa-info-circle'
     };
 
+    const safeType = iconMap[type] ? type : 'info';
+    toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
+    toast.setAttribute('aria-live', safeType === 'error' ? 'assertive' : 'polite');
     toast.innerHTML = `
-        <div class="toast-icon ${type}"><i class="${iconMap[type] || iconMap.info}"></i></div>
-        <div class="toast-message">${message}</div>
+        <div class="toast-icon ${safeType}"><i class="${iconMap[safeType]}" aria-hidden="true"></i></div>
+        <div class="toast-message">${escapeHtml(message)}</div>
     `;
 
     container.appendChild(toast);
@@ -179,33 +250,44 @@ function showToast(message, type = 'success') {
     }, 3800);
 }
 
-// Confirmation modal
+// Accessible native confirmation modal (<dialog closedby="any">)
 function showConfirm(message, onConfirm) {
-    const overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.innerHTML = `
-        <div class="modal-dialog" style="animation: slideUp 0.3s ease;">
-            <div style="padding: 2rem; text-align: center;">
-                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #F59E0B; margin-bottom: 1rem;"></i>
-                <h3 style="margin-bottom: 0.5rem; color: #1E293B;">ยืนยันการดำเนินการ</h3>
-                <p style="color: #64748B; margin-bottom: 1.5rem;">${message}</p>
-                <div style="display: flex; gap: 1rem; justify-content: center;">
-                    <button class="btn btn-secondary" onclick="this.closest('.modal-overlay').remove()">ยกเลิก</button>
-                    <button class="btn btn-danger" id="confirmBtn">ยืนยัน</button>
+    const dialog = document.createElement('dialog');
+    dialog.className = 'admin-confirm-dialog';
+    dialog.setAttribute('closedby', 'any');
+    dialog.setAttribute('aria-labelledby', 'confirmDialogTitle');
+    dialog.innerHTML = `
+        <div class="modal-dialog" style="margin: 0; border-radius: 16px; background: #fff; max-width: 420px; width: min(420px, calc(100vw - 32px)); box-shadow: 0 24px 48px rgba(15,23,42,0.22);">
+            <div style="padding: 1.75rem 1.5rem; text-align: center;">
+                <i class="fas fa-exclamation-triangle" aria-hidden="true" style="font-size: 2.75rem; color: #D97706; margin-bottom: 0.85rem;"></i>
+                <h2 id="confirmDialogTitle" style="font-size: 1.15rem; margin-bottom: 0.5rem; color: #1E293B;">ยืนยันการดำเนินการ</h2>
+                <p style="color: #475569; margin-bottom: 1.5rem; line-height: 1.6;">${escapeHtml(message)}</p>
+                <div style="display: flex; gap: 0.75rem; justify-content: center;">
+                    <button type="button" class="btn btn-outline" id="cancelConfirmBtn">ยกเลิก</button>
+                    <button type="button" class="btn btn-danger" id="confirmBtn">ยืนยัน</button>
                 </div>
             </div>
         </div>
     `;
-    document.body.appendChild(overlay);
+    document.body.appendChild(dialog);
+    attachDialogLightDismiss(dialog);
 
-    overlay.querySelector('#confirmBtn').addEventListener('click', () => {
-        overlay.remove();
+    const cleanup = () => {
+        if (dialog.parentNode) dialog.parentNode.removeChild(dialog);
+    };
+
+    dialog.addEventListener('close', cleanup);
+    dialog.querySelector('#cancelConfirmBtn').addEventListener('click', () => dialog.close());
+    dialog.querySelector('#confirmBtn').addEventListener('click', () => {
+        dialog.close();
         if (onConfirm) onConfirm();
     });
 
-    overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) overlay.remove();
-    });
+    if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+    } else {
+        dialog.setAttribute('open', '');
+    }
 }
 
 // HTML Escaper helper
@@ -219,13 +301,24 @@ function escapeHtml(text) {
         .replace(/'/g, '&#039;');
 }
 
-// API helper with session credentials
-async function api(endpoint, method = 'GET', body = null) {
+// API helper with session credentials and timeout/abort support
+async function api(endpoint, method = 'GET', body = null, { timeoutMs = 15000, signal = null } = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    if (signal) {
+        if (signal.aborted) {
+            clearTimeout(timer);
+            controller.abort();
+        } else {
+            signal.addEventListener('abort', () => controller.abort(), { once: true });
+        }
+    }
     try {
         const options = {
             method,
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include'
+            credentials: 'include',
+            signal: controller.signal
         };
         if (body) options.body = JSON.stringify(body);
 
@@ -244,9 +337,17 @@ async function api(endpoint, method = 'GET', body = null) {
 
         return json;
     } catch (error) {
+        if (error && error.name === 'AbortError') {
+            if (!signal || !signal.aborted) {
+                showToast('การเชื่อมต่อใช้เวลานานเกินไป กรุณาลองใหม่อีกครั้ง', 'error');
+            }
+            throw error;
+        }
         console.error('API Error:', error);
         showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
         throw error;
+    } finally {
+        clearTimeout(timer);
     }
 }
 
@@ -434,14 +535,14 @@ function createCombobox({
     wrapper.className = 'combobox';
     wrapper.innerHTML = `
         <button type="button" class="combobox-btn" aria-haspopup="listbox" aria-expanded="false">
-            <span class="combobox-selected-text placeholder">${placeholder}</span>
+            <span class="combobox-selected-text placeholder">${escapeHtml(placeholder)}</span>
             <span class="combobox-badge" style="display:none;"></span>
-            <i class="fas fa-chevron-down combobox-arrow"></i>
+            <i class="fas fa-chevron-down combobox-arrow" aria-hidden="true"></i>
         </button>
         <div class="combobox-dropdown">
             <div class="combobox-search-box">
-                <i class="fas fa-search"></i>
-                <input type="text" class="combobox-search-input" placeholder="${searchPlaceholder}" autocomplete="off">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input type="text" class="combobox-search-input" aria-label="${escapeHtml(searchPlaceholder)}" placeholder="${escapeHtml(searchPlaceholder)}" autocomplete="off">
             </div>
             <div class="combobox-options" role="listbox"></div>
         </div>
@@ -458,16 +559,16 @@ function createCombobox({
 
     function renderOptionsList() {
         if (filteredOptions.length === 0) {
-            optionsContainer.innerHTML = '<div class="combobox-empty"><i class="fas fa-search" style="margin-right:6px;"></i> ไม่พบรายการที่ค้นหา</div>';
+            optionsContainer.innerHTML = '<div class="combobox-empty"><i class="fas fa-search" aria-hidden="true" style="margin-right:6px;"></i> ไม่พบรายการที่ค้นหา</div>';
             return;
         }
 
         optionsContainer.innerHTML = filteredOptions.map(opt => {
             const isSelected = String(opt.id) === String(selectedValue);
-            const badgeHtml = opt.badge !== undefined && opt.badge !== null ? `<span class="combobox-badge">${opt.badge}</span>` : '';
+            const badgeHtml = opt.badge !== undefined && opt.badge !== null ? `<span class="combobox-badge">${escapeHtml(opt.badge)}</span>` : '';
             return `
-                <div class="combobox-item ${isSelected ? 'selected' : ''}" data-id="${opt.id}" role="option" aria-selected="${isSelected}">
-                    <span class="combobox-item-title">${opt.title}</span>
+                <div class="combobox-item ${isSelected ? 'selected' : ''}" data-id="${escapeHtml(opt.id)}" role="option" aria-selected="${isSelected}">
+                    <span class="combobox-item-title">${escapeHtml(opt.title)}</span>
                     ${badgeHtml}
                 </div>
             `;
