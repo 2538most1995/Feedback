@@ -21,6 +21,7 @@ CREATE TABLE surveys (
   category VARCHAR(100) DEFAULT '',
   description TEXT,
   status ENUM('draft','published','closed') DEFAULT 'draft',
+  rating_template VARCHAR(50) NOT NULL DEFAULT 'emoji-classic',
   created_by INT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

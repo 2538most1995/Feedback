@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const urlParams = new URLSearchParams(window.location.search);
     const surveyId = urlParams.get('id');
     const isPreview = urlParams.get('preview') === '1';
+    const previewTemplateParam = isPreview ? (urlParams.get('template') || '') : '';
 
     const loading = document.getElementById('loading');
     const surveyContainer = document.getElementById('surveyContainer');
@@ -15,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const surveyForm = document.getElementById('surveyForm');
     const thankYou = document.getElementById('thankYou');
     const previewBanner = document.getElementById('previewBanner');
+    const previewStatusTag = document.getElementById('previewStatusTag');
     const adminReturnBtn = document.getElementById('adminReturnBtn');
 
     let surveyData = null;
@@ -43,27 +45,57 @@ document.addEventListener('DOMContentLoaded', () => {
             const json = await res.json();
 
             if (!res.ok || !json.success) {
-                throw new Error(json.message || 'ไม่พบแบบประเมินที่ระบุ');
+                const err = new Error(json.message || 'ไม่พบแบบประเมินที่ระบุ');
+                err.httpStatus = res.status;
+                err.surveyMeta = json.data || null;
+                throw err;
             }
 
             surveyData = json.data;
+            if (isPreview && previewStatusTag) {
+                const statusLabels = {
+                    published: 'เปิดรับประเมินอยู่',
+                    closed: 'ปิดรับประเมินอยู่',
+                    draft: 'แบบร่าง (ยังไม่เปิดรับ)'
+                };
+                previewStatusTag.textContent = `• สถานะปัจจุบัน: ${statusLabels[surveyData.status] || surveyData.status}`;
+            }
             renderForm(surveyData);
 
             if (surveyContainer) surveyContainer.classList.remove('hidden');
         } catch (error) {
             console.error('Error fetching survey:', error);
             if (surveyContainer) surveyContainer.classList.remove('hidden');
-            if (surveyTitle) surveyTitle.textContent = 'ไม่สามารถเปิดแบบประเมินได้';
+            const meta = error && error.surveyMeta ? error.surveyMeta : null;
+            const isClosedOrDraft = error && error.httpStatus === 403;
+
+            if (surveyCategory) {
+                surveyCategory.textContent = (meta && meta.category) ? meta.category : 'แจ้งเตือน';
+            }
+            if (surveyTitle) {
+                surveyTitle.textContent = (meta && meta.title) ? meta.title : 'ไม่สามารถเปิดแบบประเมินได้';
+            }
             if (surveyDesc) surveyDesc.textContent = '';
+
+            const closedIcon = (meta && meta.status === 'closed') ? 'fa-lock' : (isClosedOrDraft ? 'fa-clock' : 'fa-exclamation-triangle');
+            const closedHeading = error.message || 'ไม่สามารถเปิดแบบประเมินได้';
+            const closedSub = (meta && meta.status === 'closed')
+                ? 'ขณะนี้แบบประเมินได้ปิดรับข้อมูลเรียบร้อยแล้ว ขอบคุณที่ให้ความสนใจ'
+                : (isClosedOrDraft
+                    ? 'แบบประเมินนี้ยังไม่เปิดให้ทำในขณะนี้ กรุณาตรวจสอบอีกครั้งภายหลัง'
+                    : 'กรุณาตรวจสอบลิงก์อีกครั้ง หรือลองรีเฟรชหน้านี้ใหม่');
+
             if (formContent) {
                 formContent.innerHTML = `
-                    <div style="text-align:center; padding:3rem 1.5rem; color:#EF4444; background:white; border-radius:12px; border:1px solid #FEE2E2; margin: 2rem 0; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-                        <i class="fas fa-exclamation-triangle" style="font-size:3.5rem; margin-bottom:1rem; display:block;"></i>
-                        <h3 style="font-size:1.25rem; margin-bottom:0.5rem; color:#991B1B;">${escapeHtml(error.message || 'ไม่สามารถเปิดแบบประเมินได้')}</h3>
-                        <p style="color:#64748B; font-size:0.95rem; margin-bottom:1.5rem;">แบบประเมินนี้อาจยังอยู่ในสถานะร่าง หรือปิดรับความคิดเห็นแล้ว</p>
-                        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-                            <a href="index.html" class="btn btn-primary" style="display:inline-flex;">กลับสู่หน้าหลัก</a>
-                            <a href="admin/surveys.html" class="btn btn-outline" style="display:inline-flex;">ไปหน้าจัดการแบบประเมิน</a>
+                    <div class="closed-survey-card" role="status">
+                        <div class="closed-survey-icon ${isClosedOrDraft ? 'is-closed' : 'is-error'}" aria-hidden="true">
+                            <i class="fas ${closedIcon}"></i>
+                        </div>
+                        <h3>${escapeHtml(closedHeading)}</h3>
+                        <p>${escapeHtml(closedSub)}</p>
+                        <div class="closed-survey-actions">
+                            ${!isClosedOrDraft ? `<button type="button" class="btn btn-primary" onclick="window.location.reload()"><i class="fas fa-redo"></i> ลองใหม่อีกครั้ง</button>` : ''}
+                            ${isPreview ? `<a href="admin/surveys.html" class="btn btn-outline" style="display:inline-flex;">กลับหน้าจัดการแบบประเมิน</a>` : ''}
                         </div>
                     </div>`;
                 const submitBtn = surveyForm ? surveyForm.querySelector('button[type="submit"]') : null;
@@ -131,12 +163,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 html += `<div class="question-block" style="margin-bottom: 1.75rem;" id="qb_${q.id}">`;
 
                 if (qType === 'rating') {
-                    html += `
-                        <div class="rating-question" style="margin-bottom: 0.5rem;">
-                            <p style="font-weight: 600; font-size: 1rem; margin-bottom: 14px; color: var(--text);">
-                                ${questionIndex}. ${escapeHtml(q.question_text)} ${reqStar}
-                            </p>
-                            ${descriptionHtml}
+                    const activeRatingTemplate = (
+                        previewTemplateParam &&
+                        typeof RatingTemplates !== 'undefined' &&
+                        RatingTemplates.isValid(previewTemplateParam)
+                    )
+                        ? previewTemplateParam
+                        : (data.rating_template || 'emoji-classic');
+
+                    const ratingWidgetHtml = (typeof RatingTemplates !== 'undefined')
+                        ? RatingTemplates.render(activeRatingTemplate, {
+                            name: `q_${q.id}`,
+                            questionId: q.id,
+                            required: isRequired
+                        })
+                        : `
                             <div class="emoji-rating">
                                 <label><input type="radio" name="q_${q.id}" value="5" ${isRequired ? 'required' : ''}><span class="emoji">😍</span><span class="rating-num">5</span><span class="rating-text">มากที่สุด</span></label>
                                 <label><input type="radio" name="q_${q.id}" value="4"><span class="emoji">😊</span><span class="rating-num">4</span><span class="rating-text">มาก</span></label>
@@ -144,6 +185,17 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <label><input type="radio" name="q_${q.id}" value="2"><span class="emoji">🙁</span><span class="rating-num">2</span><span class="rating-text">น้อย</span></label>
                                 <label><input type="radio" name="q_${q.id}" value="1"><span class="emoji">😡</span><span class="rating-num">1</span><span class="rating-text">น้อยที่สุด</span></label>
                             </div>
+                        `;
+
+                    html += `
+                        <div class="rating-question" style="margin-bottom: 0.5rem;">
+                            <fieldset class="rt-fieldset">
+                                <legend class="rt-legend">
+                                    ${questionIndex}. ${escapeHtml(q.question_text)} ${reqStar}
+                                </legend>
+                                ${descriptionHtml}
+                                ${ratingWidgetHtml}
+                            </fieldset>
                         </div>
                     `;
                 } else if (qType === 'radio') {
@@ -218,18 +270,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         formContent.innerHTML = html;
 
-        // Auto-scroll on rating select
-        const emojiInputs = document.querySelectorAll('.emoji-rating input[type="radio"]');
-        emojiInputs.forEach(input => {
-            input.addEventListener('change', (e) => {
-                const currentBlock = e.target.closest('.question-block');
-                if (currentBlock && currentBlock.nextElementSibling) {
-                    setTimeout(() => {
-                        currentBlock.nextElementSibling.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }, 250);
-                }
+        // Bind interactive rating template effects + smooth auto-scroll on select
+        const scrollToNextQuestion = (e) => {
+            const currentBlock = e.target.closest('.question-block');
+            if (currentBlock && currentBlock.nextElementSibling) {
+                setTimeout(() => {
+                    currentBlock.nextElementSibling.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 250);
+            }
+        };
+
+        if (typeof RatingTemplates !== 'undefined') {
+            RatingTemplates.bindInteractions(formContent, {
+                onSelect: scrollToNextQuestion
             });
-        });
+        } else {
+            const emojiInputs = formContent.querySelectorAll('.emoji-rating input[type="radio"]');
+            emojiInputs.forEach(input => {
+                input.addEventListener('change', scrollToNextQuestion);
+            });
+        }
     };
 
     if (surveyForm) {
@@ -309,6 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const payload = {
                 survey_id: parseInt(surveyId),
+                is_preview: isPreview,
                 respondent_name: respondentName || null,
                 gender: gender,
                 age_range: ageRange,

@@ -41,8 +41,9 @@ if ($method === 'POST') {
     }
     
     $isAdmin = isset($_SESSION['admin_id']);
-    if (!$isAdmin && $survey['status'] !== 'published') {
-        jsonResponse(null, 403, "แบบประเมินนี้ปิดรับความคิดเห็นแล้ว");
+    $isPreviewSubmit = !empty($input['is_preview']) && $isAdmin;
+    if (!$isPreviewSubmit && $survey['status'] !== 'published') {
+        jsonResponse(null, 403, "แบบประเมินนี้ปิดรับการประเมินแล้ว");
     }
     
     try {

@@ -2,6 +2,7 @@
 
 let currentSurveyId = null;
 let currentSurveyResponseCount = 0;
+let currentRatingTemplate = 'emoji-classic';
 let preserveIdsOnSave = false;
 let sectionSeq = 0;
 let questionSeq = 0;
@@ -9,6 +10,11 @@ let questionSeq = 0;
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
     setupDropZone();
+    if (typeof enhanceSwitchInputs === 'function') {
+        enhanceSwitchInputs(document);
+    }
+    initRatingTemplatePicker();
+    syncSurveyAccessUI('draft');
 
     const urlParams = new URLSearchParams(window.location.search);
     const id = urlParams.get('id');
@@ -68,7 +74,10 @@ function loadSurveyFromObject(survey) {
     document.getElementById('surveyTitle').value = survey.title || '';
     document.getElementById('surveyDesc').value = survey.description || '';
     document.getElementById('surveyCategory').value = survey.category || 'บริการทั่วไป';
-    document.getElementById('surveyStatus').value = survey.status || 'draft';
+    const nextStatus = survey.status || 'draft';
+    document.getElementById('surveyStatus').value = nextStatus;
+    syncSurveyAccessUI(nextStatus);
+    selectRatingTemplate(survey.rating_template || 'emoji-classic');
 
     const container = document.getElementById('sectionsContainer');
     container.innerHTML = '';
@@ -80,6 +89,209 @@ function loadSurveyFromObject(survey) {
             addSection(sec);
         });
     }
+}
+
+function initRatingTemplatePicker() {
+    const picker = document.getElementById('ratingTemplatePicker');
+    if (!picker || typeof RatingTemplates === 'undefined') return;
+
+    picker.innerHTML = RatingTemplates.LIST.map((tpl, idx) => {
+        const isSelected = tpl.id === currentRatingTemplate;
+        const badgeTag = idx === 0 ? 'ค่าเริ่มต้น' : `แบบที่ ${idx + 1}`;
+        return `
+            <button
+                type="button"
+                class="rt-picker-card ${isSelected ? 'is-selected' : ''}"
+                data-template-id="${tpl.id}"
+                role="radio"
+                aria-checked="${isSelected ? 'true' : 'false'}"
+                onclick="selectRatingTemplate('${tpl.id}')"
+            >
+                <div class="rt-picker-head">
+                    <span class="rt-picker-name">${escapeHtml(tpl.name)}</span>
+                    <span class="rt-picker-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+                </div>
+                <div class="rt-picker-thumb">${RatingTemplates.renderMiniPreview(tpl.id)}</div>
+                <div class="rt-picker-desc">${escapeHtml(badgeTag)} • ${escapeHtml(tpl.subtitle)}</div>
+            </button>
+        `;
+    }).join('');
+
+    renderLiveTemplatePreview();
+}
+
+function selectRatingTemplate(templateId) {
+    if (typeof RatingTemplates === 'undefined') return;
+    const tpl = RatingTemplates.get(templateId);
+    currentRatingTemplate = tpl.id;
+
+    document.querySelectorAll('#ratingTemplatePicker .rt-picker-card').forEach(card => {
+        const selected = card.dataset.templateId === currentRatingTemplate;
+        card.classList.toggle('is-selected', selected);
+        card.setAttribute('aria-checked', selected ? 'true' : 'false');
+    });
+
+    const badge = document.getElementById('selectedTemplateBadge');
+    if (badge) {
+        badge.innerHTML = `<i class="fas fa-check-circle"></i> ${escapeHtml(tpl.name)}`;
+    }
+    const sub = document.getElementById('livePreviewTemplateSubtitle');
+    if (sub) {
+        sub.textContent = tpl.subtitle;
+    }
+
+    renderLiveTemplatePreview();
+    refreshQuestionRatingPreviews();
+}
+
+function renderLiveTemplatePreview() {
+    const host = document.getElementById('ratingTemplateLivePreview');
+    if (!host || typeof RatingTemplates === 'undefined') return;
+
+    host.innerHTML = RatingTemplates.render(currentRatingTemplate, {
+        name: 'live_preview_rating',
+        selectedValue: 5,
+        showCaption: true
+    });
+    RatingTemplates.bindInteractions(host);
+}
+
+function getQuestionRatingPreviewHtml() {
+    if (typeof RatingTemplates === 'undefined') {
+        return `
+            <span>มาตราส่วน 5 ระดับ:</span>
+            <span class="rating-preview-badge">5: มากที่สุด</span>
+            <span class="rating-preview-badge">4: มาก</span>
+            <span class="rating-preview-badge">3: ปานกลาง</span>
+            <span class="rating-preview-badge">2: น้อย</span>
+            <span class="rating-preview-badge">1: น้อยที่สุด</span>
+        `;
+    }
+    const tpl = RatingTemplates.get(currentRatingTemplate);
+    return `
+        <span style="font-weight:600; color:var(--primary-dark); white-space:nowrap;">
+            <i class="fas fa-palette" style="margin-right:4px;"></i>${escapeHtml(tpl.name)}:
+        </span>
+        <span class="rating-preview-badge">5: มากที่สุด</span>
+        <span class="rating-preview-badge">4: มาก</span>
+        <span class="rating-preview-badge">3: ปานกลาง</span>
+        <span class="rating-preview-badge">2: น้อย</span>
+        <span class="rating-preview-badge">1: น้อยที่สุด</span>
+    `;
+}
+
+function refreshQuestionRatingPreviews() {
+    const html = getQuestionRatingPreviewHtml();
+    document.querySelectorAll('.rating-preview-box').forEach(box => {
+        box.innerHTML = html;
+    });
+}
+
+function syncSurveyAccessUI(status) {
+    const normalized = ['draft', 'published', 'closed'].includes(status) ? status : 'draft';
+    const isOpen = normalized === 'published';
+    const toggle = document.getElementById('surveyOpenToggle');
+    const toggleText = document.getElementById('surveyOpenToggleText');
+    const panel = document.getElementById('surveyAccessPanel');
+    const icon = document.getElementById('surveyAccessIcon');
+    const title = document.getElementById('surveyAccessTitle');
+    const desc = document.getElementById('surveyAccessDesc');
+    const primaryBtn = document.getElementById('savePublishBtn');
+    const mobilePrimaryBtn = document.getElementById('mobileSavePublishBtn');
+
+    if (toggle) toggle.checked = isOpen;
+
+    if (toggleText) {
+        toggleText.textContent = isOpen ? 'เปิดรับ' : (normalized === 'draft' ? 'ร่าง' : 'ปิดรับ');
+        toggleText.classList.remove('is-open', 'is-closed', 'is-draft');
+        toggleText.classList.add(isOpen ? 'is-open' : (normalized === 'draft' ? 'is-draft' : 'is-closed'));
+    }
+
+    if (panel) {
+        panel.classList.remove('is-open', 'is-closed', 'is-draft');
+        panel.classList.add(isOpen ? 'is-open' : (normalized === 'draft' ? 'is-draft' : 'is-closed'));
+    }
+
+    if (icon) {
+        icon.innerHTML = isOpen
+            ? '<i class="fas fa-unlock"></i>'
+            : (normalized === 'closed' ? '<i class="fas fa-ban"></i>' : '<i class="fas fa-file-pen"></i>');
+    }
+
+    if (title && desc) {
+        if (isOpen) {
+            title.textContent = 'สถานะการเปิดให้ทำแบบประเมิน: เปิดรับอยู่';
+            desc.textContent = 'ผู้ประเมินที่มีลิงก์หรือสแกน QR Code สามารถเข้าทำแบบประเมินได้ทันที';
+        } else if (normalized === 'closed') {
+            title.textContent = 'สถานะการเปิดให้ทำแบบประเมิน: ปิดรับชั่วคราว';
+            desc.textContent = 'ลิงก์ที่แชร์ไปแล้วจะแสดงหน้าแจ้งปิดรับการประเมินจนกว่าจะเปิดสวิตช์อีกครั้ง';
+        } else {
+            title.textContent = 'สถานะการเปิดให้ทำแบบประเมิน: แบบร่าง';
+            desc.textContent = 'เปิดสวิตช์เพื่อให้ผู้ประเมินที่ได้รับลิงก์หรือสแกน QR Code สามารถเข้าทำแบบประเมินได้ทันที';
+        }
+    }
+
+    if (primaryBtn && !primaryBtn.disabled) {
+        primaryBtn.innerHTML = normalized === 'closed' && currentSurveyId
+            ? '<i class="fas fa-save"></i> <span>บันทึก (ปิดรับประเมิน)</span>'
+            : '<i class="fas fa-check-circle"></i> <span>บันทึกและเผยแพร่</span>';
+    }
+    if (mobilePrimaryBtn && !mobilePrimaryBtn.disabled) {
+        mobilePrimaryBtn.innerHTML = normalized === 'closed' && currentSurveyId
+            ? '<i class="fas fa-save"></i> <span>บันทึก</span>'
+            : '<i class="fas fa-check-circle"></i> <span>เผยแพร่</span>';
+    }
+}
+
+function syncSurveyAccessFromSelect() {
+    const select = document.getElementById('surveyStatus');
+    if (!select) return;
+    syncSurveyAccessUI(select.value);
+}
+
+async function onEditorAccessToggle(checkboxEl) {
+    const isOpen = Boolean(checkboxEl && checkboxEl.checked);
+    const nextStatus = isOpen ? 'published' : (currentSurveyId ? 'closed' : 'draft');
+    const select = document.getElementById('surveyStatus');
+    const previousStatus = select ? select.value : 'draft';
+
+    if (select) select.value = nextStatus;
+    syncSurveyAccessUI(nextStatus);
+
+    if (!currentSurveyId) {
+        return;
+    }
+
+    const wrapper = checkboxEl ? checkboxEl.closest('.survey-toggle-control') : null;
+    if (checkboxEl) checkboxEl.disabled = true;
+    if (wrapper) wrapper.classList.add('is-saving');
+
+    try {
+        const res = await api('../api/surveys.php', 'PATCH', { id: currentSurveyId, status: nextStatus });
+        if (res && res.success) {
+            showToast(
+                isOpen ? 'เปิดให้ทำแบบประเมินแล้ว' : 'ปิดรับการทำแบบประเมินแล้ว',
+                isOpen ? 'success' : 'info'
+            );
+        } else {
+            if (select) select.value = previousStatus;
+            syncSurveyAccessUI(previousStatus);
+            showToast(res ? res.message : 'ไม่สามารถอัปเดตสถานะได้', 'error');
+        }
+    } catch (err) {
+        console.error('Toggle access error:', err);
+        if (select) select.value = previousStatus;
+        syncSurveyAccessUI(previousStatus);
+    } finally {
+        if (checkboxEl) checkboxEl.disabled = false;
+        if (wrapper) wrapper.classList.remove('is-saving');
+    }
+}
+
+function savePrimarySurvey() {
+    const currentStatus = document.getElementById('surveyStatus')?.value || 'published';
+    const targetStatus = (currentSurveyId && currentStatus === 'closed') ? 'closed' : 'published';
+    saveSurvey(targetStatus);
 }
 
 function initDefaultTemplate() {
@@ -136,7 +348,10 @@ async function loadSurveyData(id) {
         document.getElementById('surveyTitle').value = survey.title || '';
         document.getElementById('surveyDesc').value = survey.description || '';
         document.getElementById('surveyCategory').value = survey.category || 'บริการทั่วไป';
-        document.getElementById('surveyStatus').value = survey.status || 'draft';
+        const loadedStatus = survey.status || 'draft';
+        document.getElementById('surveyStatus').value = loadedStatus;
+        syncSurveyAccessUI(loadedStatus);
+        selectRatingTemplate(survey.rating_template || 'emoji-classic');
 
         const qrBtn = document.getElementById('qrBtn');
         if (qrBtn) qrBtn.style.display = 'inline-flex';
@@ -267,13 +482,8 @@ function addQuestion(secId, qData = null) {
                 <textarea class="form-control question-description-input" rows="2" placeholder="คำอธิบายเพิ่มเติมของคำถาม (ไม่บังคับ)">${escapeHtml(qDescription)}</textarea>
 
                 <!-- Rating Preview -->
-                <div class="rating-preview-box" id="rating_preview_${qId}" style="${qType === 'rating' ? '' : 'display:none;'}">
-                    <span>มาตราส่วน 5 ระดับ:</span>
-                    <span class="rating-preview-badge">5: มากที่สุด</span>
-                    <span class="rating-preview-badge">4: มาก</span>
-                    <span class="rating-preview-badge">3: ปานกลาง</span>
-                    <span class="rating-preview-badge">2: น้อย</span>
-                    <span class="rating-preview-badge">1: น้อยที่สุด</span>
+                <div class="rating-preview-box" id="rating_preview_${qId}" style="${qType === 'rating' ? '' : 'display:none;'} flex-wrap: wrap; align-items: center;">
+                    ${getQuestionRatingPreviewHtml()}
                 </div>
 
                 <!-- Choice Options Area -->
@@ -505,6 +715,7 @@ function collectSurveyPayload(status) {
         description: desc,
         category: category,
         status: currentStatus,
+        rating_template: currentRatingTemplate,
         sections: sections
     };
 }
@@ -521,9 +732,11 @@ async function saveSurvey(status) {
     const mobileDraftBtn = document.getElementById('mobileSaveDraftBtn');
     const mobilePublishBtn = document.getElementById('mobileSavePublishBtn');
     
-    const targetBtn = status === 'published' ? savePublishBtn : saveDraftBtn;
-    const targetMobileBtn = status === 'published' ? mobilePublishBtn : mobileDraftBtn;
-    const loadingText = status === 'published' ? 'กำลังเผยแพร่...' : 'กำลังบันทึกร่าง...';
+    const targetBtn = status === 'draft' ? saveDraftBtn : savePublishBtn;
+    const targetMobileBtn = status === 'draft' ? mobileDraftBtn : mobilePublishBtn;
+    const loadingText = status === 'published'
+        ? 'กำลังเผยแพร่...'
+        : (status === 'closed' ? 'กำลังบันทึก...' : 'กำลังบันทึกร่าง...');
 
     setButtonLoading(targetBtn, true, loadingText);
     setButtonLoading(targetMobileBtn, true, loadingText);
@@ -538,7 +751,10 @@ async function saveSurvey(status) {
             const newId = res.data && res.data.id ? res.data.id : currentSurveyId;
             currentSurveyId = newId;
             
-            showToast(status === 'published' ? 'บันทึกและเผยแพร่แบบประเมินสำเร็จ!' : 'บันทึกแบบร่างสำเร็จ!', 'success');
+            const successMsg = status === 'published'
+                ? 'บันทึกและเผยแพร่แบบประเมินสำเร็จ!'
+                : (status === 'closed' ? 'บันทึกการแก้ไขแบบประเมิน (ปิดรับประเมิน) สำเร็จ!' : 'บันทึกแบบร่างสำเร็จ!');
+            showToast(successMsg, 'success');
             
             setTimeout(() => {
                 window.location.href = 'surveys.html';
@@ -555,9 +771,10 @@ async function saveSurvey(status) {
 }
 
 async function previewCurrentSurvey() {
+    const tplQuery = `&template=${encodeURIComponent(currentRatingTemplate || 'emoji-classic')}`;
     if (currentSurveyId) {
-        // Open survey in preview mode
-        window.open(`../survey.html?id=${currentSurveyId}&preview=1`, '_blank');
+        // Open survey in preview mode with current template selection
+        window.open(`../survey.html?id=${currentSurveyId}&preview=1${tplQuery}`, '_blank');
     } else {
         // Auto-save as draft first so we have an ID to preview
         const payload = collectSurveyPayload('draft');
@@ -572,7 +789,7 @@ async function previewCurrentSurvey() {
                 const newUrl = `${window.location.pathname}?id=${currentSurveyId}`;
                 window.history.replaceState({ path: newUrl }, '', newUrl);
                 document.getElementById('pageTitle').textContent = `แก้ไขแบบประเมิน`;
-                window.open(`../survey.html?id=${currentSurveyId}&preview=1`, '_blank');
+                window.open(`../survey.html?id=${currentSurveyId}&preview=1${tplQuery}`, '_blank');
             } else {
                 showToast(res ? res.message : 'ไม่สามารถเปิดตัวอย่างได้', 'error');
             }
@@ -989,6 +1206,7 @@ function parseExcelRows(rows, fileName = '') {
         category: (document.getElementById('surveyCategory').value || 'บริการทั่วไป').trim(),
         description: (document.getElementById('surveyDesc').value || '').trim() || 'แบบประเมินนำเข้าจากไฟล์ Excel',
         status: document.getElementById('surveyStatus').value || 'draft',
+        rating_template: currentRatingTemplate,
         sections: sections
     };
 
@@ -1044,6 +1262,7 @@ function parseJsonText(text) {
             category: obj.category || 'บริการทั่วไป',
             description: obj.description || '',
             status: obj.status || 'draft',
+            rating_template: obj.rating_template || currentRatingTemplate || 'emoji-classic',
             sections: obj.sections
         };
 
@@ -1229,6 +1448,7 @@ function downloadJsonTemplate() {
         category: "การศึกษาและการเรียนรู้",
         description: "ขอความอนุเคราะห์ตอบแบบประเมินเพื่อนำข้อมูลไปปรับปรุงและพัฒนาการจัดโครงการในครั้งต่อไป",
         status: "published",
+        rating_template: "emoji-classic",
         sections: [
             {
                 title: "ส่วนที่ 1: ข้อมูลทั่วไปและการเข้าร่วมกิจกรรม",

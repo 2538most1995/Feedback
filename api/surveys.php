@@ -2,6 +2,47 @@
 // /Applications/MAMP/htdocs/Feedback/api/surveys.php
 require_once 'config.php';
 
+const VALID_RATING_TEMPLATES = [
+    'emoji-classic',
+    'star-gold',
+    'vector-mood',
+    'heart-pulse',
+    'pill-segmented',
+    'likert-cards',
+    'ribbon-medal',
+    'thumb-meter',
+    'battery-energy',
+    'thermometer-heat',
+    'academic-bubble'
+];
+
+const VALID_SURVEY_STATUSES = ['draft', 'published', 'closed'];
+
+function normalizeRatingTemplate($value): string {
+    $key = trim((string)($value ?? ''));
+    return in_array($key, VALID_RATING_TEMPLATES, true) ? $key : 'emoji-classic';
+}
+
+function normalizeSurveyStatus($value, string $fallback = 'draft'): string {
+    $status = trim((string)($value ?? ''));
+    return in_array($status, VALID_SURVEY_STATUSES, true) ? $status : $fallback;
+}
+
+function ensureSurveyRatingTemplateColumn(PDO $pdo): bool {
+    try {
+        $stmt = $pdo->query("SHOW COLUMNS FROM surveys LIKE 'rating_template'");
+        if ($stmt && $stmt->fetch()) {
+            return true;
+        }
+        $pdo->exec("ALTER TABLE surveys ADD COLUMN rating_template VARCHAR(50) NOT NULL DEFAULT 'emoji-classic' AFTER status");
+        return true;
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
+$hasRatingTemplateCol = ensureSurveyRatingTemplateColumn($pdo);
+
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
@@ -25,10 +66,20 @@ if ($method === 'GET') {
             jsonResponse(null, 404, "ไม่พบแบบประเมินที่ระบุ");
         }
         
-        // Allow viewing draft/closed if admin is logged in or preview flag with admin
-        if ($public && !$isAdmin && !$preview && $survey['status'] !== 'published') {
-            jsonResponse(null, 403, "แบบประเมินนี้ยังไม่เปิดให้ตอบ หรือปิดรับความคิดเห็นแล้ว");
+        // Allow viewing draft/closed only in explicit admin preview mode
+        if ($public && !($preview && $isAdmin) && $survey['status'] !== 'published') {
+            $closedMessage = $survey['status'] === 'closed'
+                ? "แบบประเมินนี้ปิดรับการประเมินแล้ว"
+                : "แบบประเมินนี้ยังไม่เปิดให้ทำแบบประเมิน";
+            jsonResponse([
+                'id' => (int)$survey['id'],
+                'title' => $survey['title'],
+                'category' => $survey['category'] ?? 'ทั่วไป',
+                'status' => $survey['status']
+            ], 403, $closedMessage);
         }
+
+        $survey['rating_template'] = normalizeRatingTemplate($survey['rating_template'] ?? 'emoji-classic');
         
         $stmt = $pdo->prepare("SELECT * FROM survey_sections WHERE survey_id = ? ORDER BY sort_order ASC, id ASC");
         $stmt->execute([$id]);
@@ -61,10 +112,15 @@ if ($method === 'GET') {
         jsonResponse($survey);
     } elseif ($public) {
         // Public listing: return only published surveys
-        $stmt = $pdo->query("SELECT s.id, s.title, s.category, s.description, s.status, s.created_at,
+        $ratingColSql = $hasRatingTemplateCol ? ", s.rating_template" : "";
+        $stmt = $pdo->query("SELECT s.id, s.title, s.category, s.description, s.status{$ratingColSql}, s.created_at,
             (SELECT COUNT(*) FROM responses WHERE survey_id = s.id) as response_count
             FROM surveys s WHERE s.status = 'published' ORDER BY s.created_at DESC");
-        jsonResponse($stmt->fetchAll());
+        $publicSurveys = $stmt->fetchAll();
+        foreach ($publicSurveys as &$ps) {
+            $ps['rating_template'] = normalizeRatingTemplate($ps['rating_template'] ?? 'emoji-classic');
+        }
+        jsonResponse($publicSurveys);
     } else {
         // Admin listing: return all surveys with stats
         requireAuth();
@@ -76,6 +132,7 @@ if ($method === 'GET') {
         foreach ($surveys as &$s) {
             $s['response_count'] = (int)($s['response_count'] ?? 0);
             $s['avg_rating'] = $s['avg_rating'] !== null ? round((float)$s['avg_rating'], 2) : null;
+            $s['rating_template'] = normalizeRatingTemplate($s['rating_template'] ?? 'emoji-classic');
         }
         jsonResponse($surveys);
     }
@@ -90,15 +147,30 @@ if ($method === 'GET') {
     
     try {
         $pdo->beginTransaction();
-        
-        $stmt = $pdo->prepare("INSERT INTO surveys (title, category, description, status, created_by) VALUES (?, ?, ?, ?, ?)");
-        $stmt->execute([
-            $title,
-            trim($input['category'] ?? 'ทั่วไป'),
-            trim($input['description'] ?? ''),
-            $input['status'] ?? 'draft',
-            $_SESSION['admin_id'] ?? 1
-        ]);
+
+        $surveyStatus = normalizeSurveyStatus($input['status'] ?? 'draft', 'draft');
+        $ratingTemplate = normalizeRatingTemplate($input['rating_template'] ?? 'emoji-classic');
+
+        if ($hasRatingTemplateCol) {
+            $stmt = $pdo->prepare("INSERT INTO surveys (title, category, description, status, rating_template, created_by) VALUES (?, ?, ?, ?, ?, ?)");
+            $stmt->execute([
+                $title,
+                trim($input['category'] ?? 'ทั่วไป'),
+                trim($input['description'] ?? ''),
+                $surveyStatus,
+                $ratingTemplate,
+                $_SESSION['admin_id'] ?? 1
+            ]);
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO surveys (title, category, description, status, created_by) VALUES (?, ?, ?, ?, ?)");
+            $stmt->execute([
+                $title,
+                trim($input['category'] ?? 'ทั่วไป'),
+                trim($input['description'] ?? ''),
+                $surveyStatus,
+                $_SESSION['admin_id'] ?? 1
+            ]);
+        }
         $surveyId = $pdo->lastInsertId();
         
         if (!empty($input['sections']) && is_array($input['sections'])) {
@@ -164,14 +236,29 @@ if ($method === 'GET') {
         $pdo->beginTransaction();
         
         // Update main survey record
-        $stmt = $pdo->prepare("UPDATE surveys SET title = ?, category = ?, description = ?, status = ?, updated_at = NOW() WHERE id = ?");
-        $stmt->execute([
-            $title,
-            trim($input['category'] ?? 'ทั่วไป'),
-            trim($input['description'] ?? ''),
-            $input['status'] ?? 'draft',
-            $id
-        ]);
+        $surveyStatus = normalizeSurveyStatus($input['status'] ?? 'draft', 'draft');
+        $ratingTemplate = normalizeRatingTemplate($input['rating_template'] ?? 'emoji-classic');
+
+        if ($hasRatingTemplateCol) {
+            $stmt = $pdo->prepare("UPDATE surveys SET title = ?, category = ?, description = ?, status = ?, rating_template = ?, updated_at = NOW() WHERE id = ?");
+            $stmt->execute([
+                $title,
+                trim($input['category'] ?? 'ทั่วไป'),
+                trim($input['description'] ?? ''),
+                $surveyStatus,
+                $ratingTemplate,
+                $id
+            ]);
+        } else {
+            $stmt = $pdo->prepare("UPDATE surveys SET title = ?, category = ?, description = ?, status = ?, updated_at = NOW() WHERE id = ?");
+            $stmt->execute([
+                $title,
+                trim($input['category'] ?? 'ทั่วไป'),
+                trim($input['description'] ?? ''),
+                $surveyStatus,
+                $id
+            ]);
+        }
         
         // If sections are supplied, update existing sections & questions in place
         // so that existing response_answers referencing survey_questions.id are preserved
@@ -368,15 +455,40 @@ if ($method === 'GET') {
     requireAuth();
     $input = getJsonInput();
     $id = isset($input['id']) ? (int)$input['id'] : null;
-    $status = $input['status'] ?? null;
-    
-    if (!$id || !$status) {
+    $hasStatus = array_key_exists('status', $input) && $input['status'] !== null && $input['status'] !== '';
+    $hasTemplate = $hasRatingTemplateCol && array_key_exists('rating_template', $input) && $input['rating_template'] !== null && $input['rating_template'] !== '';
+
+    if (!$id || (!$hasStatus && !$hasTemplate)) {
         jsonResponse(null, 400, "ข้อมูลไม่ครบถ้วน");
     }
-    
-    $stmt = $pdo->prepare("UPDATE surveys SET status = ?, updated_at = NOW() WHERE id = ?");
-    $stmt->execute([$status, $id]);
-    jsonResponse(['id' => $id, 'status' => $status], 200, "อัปเดตสถานะสำเร็จ");
+
+    $fields = [];
+    $params = [];
+    $responseData = ['id' => $id];
+
+    if ($hasStatus) {
+        $status = trim((string)$input['status']);
+        if (!in_array($status, VALID_SURVEY_STATUSES, true)) {
+            jsonResponse(null, 400, "สถานะแบบประเมินไม่ถูกต้อง");
+        }
+        $fields[] = "status = ?";
+        $params[] = $status;
+        $responseData['status'] = $status;
+    }
+
+    if ($hasTemplate) {
+        $ratingTemplate = normalizeRatingTemplate($input['rating_template']);
+        $fields[] = "rating_template = ?";
+        $params[] = $ratingTemplate;
+        $responseData['rating_template'] = $ratingTemplate;
+    }
+
+    $fields[] = "updated_at = NOW()";
+    $params[] = $id;
+
+    $stmt = $pdo->prepare("UPDATE surveys SET " . implode(', ', $fields) . " WHERE id = ?");
+    $stmt->execute($params);
+    jsonResponse($responseData, 200, "อัปเดตสถานะสำเร็จ");
 } elseif ($method === 'DELETE') {
     requireAuth();
     $input = getJsonInput();

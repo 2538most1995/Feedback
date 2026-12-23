@@ -280,6 +280,42 @@ function statusBadge(status) {
     return `<span class="badge ${s.cls}">${s.label}</span>`;
 }
 
+// Progressive enhancement for <input type="checkbox" switch> on browsers without native switch support
+function enhanceSwitchInputs(root = document) {
+    const supportsNativeSwitch = typeof HTMLInputElement !== 'undefined' && ('switch' in HTMLInputElement.prototype);
+    if (supportsNativeSwitch) return;
+    root.querySelectorAll('input[type="checkbox"][switch]').forEach((el) => {
+        if (!el.hasAttribute('role')) {
+            el.setAttribute('role', 'switch');
+        }
+    });
+}
+
+// Reusable accessible Toggle Switch HTML for opening/closing a survey
+function renderSurveyToggleSwitch({ id, status, title = '', handlerName = 'toggleSurveyOpen', idPrefix = 'survey-toggle' }) {
+    const isOpen = status === 'published';
+    const stateCls = isOpen ? 'is-open' : (status === 'draft' ? 'is-draft' : 'is-closed');
+    const stateLabel = isOpen ? 'เปิดรับ' : (status === 'draft' ? 'ร่าง' : 'ปิดรับ');
+    const inputId = `${idPrefix}-${id}`;
+    const safeTitle = escapeHtml(title || `แบบประเมิน #${id}`);
+    const roleAttr = (typeof HTMLInputElement !== 'undefined' && ('switch' in HTMLInputElement.prototype)) ? '' : ' role="switch"';
+
+    return `
+        <label class="survey-toggle-control" for="${inputId}" title="เปิด-ปิด การให้ทำแบบประเมิน">
+            <input
+                type="checkbox"
+                switch${roleAttr}
+                id="${inputId}"
+                class="toggle-switch"
+                ${isOpen ? 'checked' : ''}
+                aria-label="เปิดให้ทำแบบประเมิน ${safeTitle}"
+                onchange="${handlerName}(${Number(id)}, this)"
+            >
+            <span class="survey-toggle-state ${stateCls}">${stateLabel}</span>
+        </label>
+    `;
+}
+
 // Star rating HTML
 function starRating(rating) {
     const full = Math.floor(rating);

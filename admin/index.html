@@ -6,7 +6,7 @@
     <title>หน้าหลัก - ระบบประเมินความพึงพอใจ</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css?v=2.3">
+    <link rel="stylesheet" href="css/admin.css?v=2.5">
     <style>
         /* Dashboard Scoped Layout & Polish */
         .dash-header-date {
@@ -767,7 +767,7 @@
                                         <th>ชื่อแบบประเมิน</th>
                                         <th style="text-align:center; width:74px;">ผู้ตอบ</th>
                                         <th style="text-align:center; width:82px;">คะแนน</th>
-                                        <th style="text-align:center; width:88px;">สถานะ</th>
+                                        <th style="text-align:center; width:126px;">เปิด-ปิดประเมิน</th>
                                         <th style="text-align:center; width:92px;">จัดการ</th>
                                     </tr>
                                 </thead>
@@ -851,7 +851,7 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="js/admin.js?v=2.4"></script>
+    <script src="js/admin.js?v=2.5"></script>
     <script>
         let overviewDonutChart = null;
 
@@ -869,6 +869,45 @@
             checkAuth();
             initDashboard();
         });
+
+        async function toggleDashboardSurveyOpen(id, checkboxEl) {
+            const isOpen = Boolean(checkboxEl && checkboxEl.checked);
+            const nextStatus = isOpen ? 'published' : 'closed';
+            const wrapper = checkboxEl ? checkboxEl.closest('.survey-toggle-control') : null;
+            const stateLabelEl = wrapper ? wrapper.querySelector('.survey-toggle-state') : null;
+
+            if (checkboxEl) checkboxEl.disabled = true;
+            if (wrapper) wrapper.classList.add('is-saving');
+
+            try {
+                const res = await api('../api/surveys.php', 'PATCH', { id: id, status: nextStatus });
+                if (res && res.success) {
+                    if (stateLabelEl) {
+                        stateLabelEl.textContent = isOpen ? 'เปิดรับ' : 'ปิดรับ';
+                        stateLabelEl.classList.remove('is-open', 'is-closed', 'is-draft');
+                        stateLabelEl.classList.add(isOpen ? 'is-open' : 'is-closed');
+                    }
+                    const activeCountEl = document.getElementById('statActiveSurveys');
+                    if (activeCountEl) {
+                        const current = parseInt((activeCountEl.textContent || '0').replace(/,/g, ''), 10) || 0;
+                        activeCountEl.textContent = Math.max(0, current + (isOpen ? 1 : -1)).toLocaleString();
+                    }
+                    showToast(
+                        isOpen ? 'เปิดให้ทำแบบประเมินแล้ว' : 'ปิดรับการทำแบบประเมินแล้ว',
+                        isOpen ? 'success' : 'info'
+                    );
+                } else {
+                    if (checkboxEl) checkboxEl.checked = !isOpen;
+                    showToast(res ? res.message : 'ไม่สามารถเปลี่ยนสถานะได้', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                if (checkboxEl) checkboxEl.checked = !isOpen;
+            } finally {
+                if (checkboxEl) checkboxEl.disabled = false;
+                if (wrapper) wrapper.classList.remove('is-saving');
+            }
+        }
 
         async function initDashboard() {
             try {
@@ -964,7 +1003,15 @@
                                     <span class="dash-count-pill">${(s.response_count || 0).toLocaleString()}</span>
                                 </td>
                                 <td style="text-align:center;">${avgBadge}</td>
-                                <td style="text-align:center;">${statusBadge(s.status)}</td>
+                                <td style="text-align:center;">
+                                    ${renderSurveyToggleSwitch({
+                                        id: s.id,
+                                        status: s.status,
+                                        title: s.title,
+                                        handlerName: 'toggleDashboardSurveyOpen',
+                                        idPrefix: 'dash-toggle'
+                                    })}
+                                </td>
                                 <td style="text-align:center;">
                                     <div style="display:inline-flex; gap:4px;">
                                         <button type="button" class="btn-icon" title="ดูรายงานผล" aria-label="ดูรายงานผล" onclick="location.href='stats.html?id=${s.id}'">

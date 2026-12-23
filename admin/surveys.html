@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>จัดการแบบประเมิน - ระบบประเมินความพึงพอใจ</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/admin.css?v=2.2">
+    <link rel="stylesheet" href="css/admin.css?v=2.5">
     <style>
         .action-bar {
             display: flex;
@@ -270,7 +270,7 @@
                                     <th>หมวดหมู่</th>
                                     <th style="text-align:center;">ผู้ตอบ</th>
                                     <th style="text-align:center;">คะแนนเฉลี่ย</th>
-                                    <th style="text-align:center;">สถานะ</th>
+                                    <th style="text-align:center;">เปิด-ปิดประเมิน</th>
                                     <th>วันที่สร้าง</th>
                                     <th style="text-align:center;">การดำเนินการ</th>
                                 </tr>
@@ -466,7 +466,7 @@
 
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="js/admin.js?v=2.2"></script>
+    <script src="js/admin.js?v=2.5"></script>
     <script>
         let allSurveys = [];
         let deleteTargetId = null;
@@ -573,9 +573,13 @@
                             ` : `<span style="color:var(--text-light);">-</span>`}
                         </td>
                         <td style="text-align:center;">
-                            <span class="badge-interactive" title="คลิกเพื่อเปลี่ยนสถานะ" onclick="toggleStatus(${s.id}, '${s.status}')">
-                                ${statusBadge(s.status)}
-                            </span>
+                            ${renderSurveyToggleSwitch({
+                                id: s.id,
+                                status: s.status,
+                                title: s.title,
+                                handlerName: 'toggleSurveyOpen',
+                                idPrefix: 'surveys-toggle'
+                            })}
                         </td>
                         <td style="font-size: 0.875rem; color: var(--text-light);">${createdDate}</td>
                         <td style="text-align:center;">
@@ -608,22 +612,46 @@
             }).join('');
         }
 
-        async function toggleStatus(id, currentStatus) {
-            const nextStatus = currentStatus === 'published' ? 'closed' : (currentStatus === 'closed' ? 'draft' : 'published');
-            const statusNames = { 'published': 'เผยแพร่', 'draft': 'ร่าง', 'closed': 'ปิดรับการประเมิน' };
-            
+        async function toggleSurveyOpen(id, checkboxEl) {
+            const isOpen = Boolean(checkboxEl && checkboxEl.checked);
+            const nextStatus = isOpen ? 'published' : 'closed';
+            const wrapper = checkboxEl ? checkboxEl.closest('.survey-toggle-control') : null;
+            const stateLabelEl = wrapper ? wrapper.querySelector('.survey-toggle-state') : null;
+
+            if (checkboxEl) checkboxEl.disabled = true;
+            if (wrapper) wrapper.classList.add('is-saving');
+
             try {
                 const res = await api('../api/surveys.php', 'PATCH', { id: id, status: nextStatus });
                 if (res && res.success) {
-                    showToast(`เปลี่ยนสถานะเป็น "${statusNames[nextStatus]}" สำเร็จ`, 'success');
-                    const survey = allSurveys.find(s => s.id == id);
+                    const survey = allSurveys.find(s => Number(s.id) === Number(id));
                     if (survey) survey.status = nextStatus;
-                    filterSurveys();
+
+                    if (stateLabelEl) {
+                        stateLabelEl.textContent = isOpen ? 'เปิดรับ' : 'ปิดรับ';
+                        stateLabelEl.classList.remove('is-open', 'is-closed', 'is-draft');
+                        stateLabelEl.classList.add(isOpen ? 'is-open' : 'is-closed');
+                    }
+
+                    showToast(
+                        isOpen ? 'เปิดให้ทำแบบประเมินแล้ว' : 'ปิดรับการทำแบบประเมินแล้ว',
+                        isOpen ? 'success' : 'info'
+                    );
+
+                    const activeFilter = document.getElementById('statusFilter')?.value;
+                    if (activeFilter && activeFilter !== 'all') {
+                        filterSurveys();
+                    }
                 } else {
+                    if (checkboxEl) checkboxEl.checked = !isOpen;
                     showToast(res ? res.message : 'ไม่สามารถเปลี่ยนสถานะได้', 'error');
                 }
             } catch (err) {
                 console.error(err);
+                if (checkboxEl) checkboxEl.checked = !isOpen;
+            } finally {
+                if (checkboxEl) checkboxEl.disabled = false;
+                if (wrapper) wrapper.classList.remove('is-saving');
             }
         }
 
@@ -1057,6 +1085,7 @@
                     category: obj.category || 'บริการทั่วไป',
                     description: obj.description || '',
                     status: obj.status || 'published',
+                    rating_template: obj.rating_template || 'emoji-classic',
                     sections: obj.sections
                 };
 
@@ -1283,6 +1312,7 @@
                 category: "การศึกษาและการเรียนรู้",
                 description: "ขอความอนุเคราะห์ตอบแบบประเมินเพื่อนำข้อมูลไปปรับปรุงและพัฒนาการจัดโครงการในครั้งต่อไป",
                 status: "published",
+                rating_template: "emoji-classic",
                 sections: [
                     {
                         title: "ส่วนที่ 1: ข้อมูลทั่วไปและการเข้าร่วมกิจกรรม",

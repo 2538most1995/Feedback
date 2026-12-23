@@ -1983,3 +1983,187 @@ select.form-control {
 .login-security-badge i {
   color: var(--success);
 }
+
+/* =========================================================================
+ * Accessible Toggle Switch Control (Native <input type="checkbox" switch>)
+ * ========================================================================= */
+.survey-toggle-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  transition: background-color 0.15s ease;
+}
+
+.survey-toggle-control:hover {
+  background: rgba(79, 70, 229, 0.04);
+}
+
+.survey-toggle-control.is-saving {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+input[type="checkbox"][switch].toggle-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  min-width: 46px;
+  min-height: 26px;
+  margin: 0;
+  border-radius: 9999px;
+  background: #CBD5E1;
+  border: 2px solid #94A3B8;
+  accent-color: #10B981;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input[type="checkbox"][switch].toggle-switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+input[type="checkbox"][switch].toggle-switch:checked {
+  background: #10B981;
+  border-color: #059669;
+}
+
+input[type="checkbox"][switch].toggle-switch:checked::before {
+  transform: translateX(20px);
+}
+
+input[type="checkbox"][switch].toggle-switch:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+input[type="checkbox"][switch].toggle-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.survey-toggle-state {
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-width: 46px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.survey-toggle-state.is-open {
+  color: #047857;
+}
+
+.survey-toggle-state.is-closed {
+  color: #DC2626;
+}
+
+.survey-toggle-state.is-draft {
+  color: #B45309;
+}
+
+/* Editor Survey Open/Close Toggle Banner */
+.survey-access-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1.5px solid #E2E8F0;
+  background: #F8FAFC;
+  margin-top: 4px;
+  flex-wrap: wrap;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.survey-access-panel.is-open {
+  background: #F0FDF4;
+  border-color: #86EFAC;
+}
+
+.survey-access-panel.is-closed {
+  background: #FEF2F2;
+  border-color: #FECACA;
+}
+
+.survey-access-panel.is-draft {
+  background: #FFFBEB;
+  border-color: #FDE68A;
+}
+
+.survey-access-copy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.survey-access-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  background: #FFFFFF;
+  color: #64748B;
+  border: 1px solid #E2E8F0;
+  flex-shrink: 0;
+}
+
+.survey-access-panel.is-open .survey-access-icon {
+  background: #DCFCE7;
+  color: #059669;
+  border-color: #A7F3D0;
+}
+
+.survey-access-panel.is-closed .survey-access-icon {
+  background: #FEE2E2;
+  color: #DC2626;
+  border-color: #FCA5A5;
+}
+
+.survey-access-panel.is-draft .survey-access-icon {
+  background: #FEF3C7;
+  color: #D97706;
+  border-color: #FCD34D;
+}
+
+.survey-access-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.survey-access-desc {
+  font-size: 0.8rem;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"][switch].toggle-switch,
+  input[type="checkbox"][switch].toggle-switch::before {
+    transition: none;
+  }
+}

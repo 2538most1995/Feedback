@@ -1,0 +1,1205 @@
+/* Shared 1-5 Rating Templates Stylesheet (11 Distinct Styles)
+ * Used in both public survey.html and admin/survey-edit.html for 100% WYSIWYG parity.
+ */
+
+.rt-group {
+    --rt-focus: #4F46E5;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.rt-fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+}
+
+.rt-legend {
+    font-weight: 600;
+    font-size: clamp(0.95rem, 2.5vw, 1.05rem);
+    margin-bottom: 12px;
+    color: var(--text-primary, var(--text, #1E293B));
+    line-height: 1.45;
+    padding: 0;
+    width: 100%;
+}
+
+.rt-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+    align-items: start;
+    justify-items: center;
+}
+
+.rt-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    width: 100%;
+    min-height: 48px;
+    padding: 4px 2px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.rt-radio {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+}
+
+.rt-radio:focus-visible + .rt-visual {
+    outline: 3px solid var(--rt-focus);
+    outline-offset: 3px;
+}
+
+.rt-visual {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    transition: transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                background-color 0.2s ease,
+                border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                color 0.2s ease,
+                opacity 0.2s ease,
+                filter 0.2s ease;
+}
+
+.rt-num {
+    font-family: var(--font-en, 'Inter', sans-serif);
+    font-weight: 700;
+    font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+    color: var(--text-secondary, #64748B);
+    line-height: 1.2;
+}
+
+.rt-label {
+    font-size: clamp(0.6rem, 1.8vw, 0.78rem);
+    color: var(--text-secondary, #64748B);
+    margin-top: 2px;
+    text-align: center;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+.rt-radio:checked + .rt-visual .rt-num,
+.rt-radio:checked + .rt-visual .rt-label {
+    color: var(--text-primary, #1E293B);
+    font-weight: 600;
+}
+
+.rt-selected-caption {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #475569;
+    min-height: 1.35em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.rt-selected-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+/* =========================================================================
+ * 1. emoji-classic — อีโมจิคลาสสิก (Original Style Preserved)
+ * ========================================================================= */
+.rt-tpl-emoji-classic .rt-grid {
+    gap: 4px;
+}
+
+.rt-tpl-emoji-classic .rt-emoji-circle {
+    font-size: clamp(1.4rem, 4.5vw, 2.2rem);
+    width: clamp(38px, 10vw, 56px);
+    height: clamp(38px, 10vw, 56px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: #F1F5F9;
+    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    filter: grayscale(100%);
+    opacity: 0.55;
+    border: 2px solid transparent;
+    margin-bottom: 4px;
+}
+
+.rt-tpl-emoji-classic .rt-option:hover .rt-emoji-circle {
+    filter: grayscale(0%);
+    opacity: 0.88;
+    transform: scale(1.08);
+}
+
+.rt-tpl-emoji-classic .rt-radio[value="5"]:checked + .rt-visual .rt-emoji-circle {
+    background: #DCFCE7;
+    filter: grayscale(0%);
+    opacity: 1;
+    transform: scale(1.14);
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.35);
+    border-color: #22C55E;
+}
+
+.rt-tpl-emoji-classic .rt-radio[value="4"]:checked + .rt-visual .rt-emoji-circle {
+    background: #ECFCCB;
+    filter: grayscale(0%);
+    opacity: 1;
+    transform: scale(1.14);
+    box-shadow: 0 4px 12px rgba(132, 204, 22, 0.35);
+    border-color: #84CC16;
+}
+
+.rt-tpl-emoji-classic .rt-radio[value="3"]:checked + .rt-visual .rt-emoji-circle {
+    background: #FEF3C7;
+    filter: grayscale(0%);
+    opacity: 1;
+    transform: scale(1.14);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+    border-color: #F59E0B;
+}
+
+.rt-tpl-emoji-classic .rt-radio[value="2"]:checked + .rt-visual .rt-emoji-circle {
+    background: #FFEDD5;
+    filter: grayscale(0%);
+    opacity: 1;
+    transform: scale(1.14);
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+    border-color: #F97316;
+}
+
+.rt-tpl-emoji-classic .rt-radio[value="1"]:checked + .rt-visual .rt-emoji-circle {
+    background: #FEE2E2;
+    filter: grayscale(0%);
+    opacity: 1;
+    transform: scale(1.14);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+    border-color: #EF4444;
+}
+
+/* =========================================================================
+ * 2. star-gold — ดาวทองเปล่งประกาย (Cumulative 1 -> 5 Gold Stars)
+ * ========================================================================= */
+.rt-tpl-star-gold .rt-star-wrap {
+    width: clamp(40px, 10vw, 54px);
+    height: clamp(40px, 10vw, 54px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #FFFBEB;
+    border: 1.5px solid #FDE68A;
+    margin-bottom: 5px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-star-gold .rt-star-svg {
+    width: clamp(24px, 6.2vw, 32px);
+    height: clamp(24px, 6.2vw, 32px);
+    fill: #E2E8F0;
+    stroke: #CBD5E1;
+    stroke-width: 1.4;
+    transition: fill 0.18s ease, stroke 0.18s ease, transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.18s ease;
+}
+
+.rt-tpl-star-gold .rt-option.is-lit .rt-star-wrap,
+.rt-tpl-star-gold .rt-option.is-hover-lit .rt-star-wrap,
+.rt-tpl-star-gold .rt-radio:checked + .rt-visual .rt-star-wrap {
+    background: linear-gradient(145deg, #FEF3C7, #FDE68A);
+    border-color: #F59E0B;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+}
+
+.rt-tpl-star-gold .rt-option.is-lit .rt-star-svg,
+.rt-tpl-star-gold .rt-option.is-hover-lit .rt-star-svg,
+.rt-tpl-star-gold .rt-radio:checked + .rt-visual .rt-star-svg {
+    fill: #F59E0B;
+    stroke: #D97706;
+    filter: drop-shadow(0 2px 5px rgba(245, 158, 11, 0.45));
+}
+
+.rt-tpl-star-gold .rt-option.is-exact .rt-star-wrap,
+.rt-tpl-star-gold .rt-radio:checked + .rt-visual .rt-star-wrap {
+    transform: scale(1.12);
+}
+
+.rt-tpl-star-gold .rt-option.is-exact .rt-star-svg,
+.rt-tpl-star-gold .rt-radio:checked + .rt-visual .rt-star-svg {
+    transform: scale(1.08);
+}
+
+.rt-tpl-star-gold .rt-option.is-exact .rt-num,
+.rt-tpl-star-gold .rt-radio:checked + .rt-visual .rt-num {
+    color: #B45309;
+}
+
+/* =========================================================================
+ * 3. vector-mood — หน้ายิ้มเวกเตอร์สีพาสเทล (Flat Vector SVG Mood Faces)
+ * ========================================================================= */
+.rt-tpl-vector-mood .rt-face-badge {
+    position: relative;
+    width: clamp(42px, 10.5vw, 58px);
+    height: clamp(42px, 10.5vw, 58px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    margin-bottom: 5px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-vector-mood .rt-face-svg {
+    width: clamp(30px, 7.8vw, 42px);
+    height: clamp(30px, 7.8vw, 42px);
+    opacity: 0.55;
+    filter: saturate(0.25);
+    transition: all 0.22s ease;
+}
+
+.rt-tpl-vector-mood .rt-option:hover .rt-face-badge {
+    transform: translateY(-2px) scale(1.05);
+    border-color: var(--mood-border);
+    background: var(--mood-bg);
+}
+
+.rt-tpl-vector-mood .rt-option:hover .rt-face-svg {
+    opacity: 0.92;
+    filter: saturate(1);
+}
+
+.rt-tpl-vector-mood .rt-radio:checked + .rt-visual .rt-face-badge {
+    background: var(--mood-bg);
+    border-color: var(--mood-border);
+    transform: scale(1.13);
+    box-shadow: 0 6px 16px var(--mood-shadow);
+}
+
+.rt-tpl-vector-mood .rt-radio:checked + .rt-visual .rt-face-svg {
+    opacity: 1;
+    filter: saturate(1.1);
+}
+
+.rt-tpl-vector-mood .rt-radio:checked + .rt-visual .rt-face-badge::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    top: -3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--mood-border);
+    border: 2px solid #FFFFFF;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.2l2.6 2.6L12 5.4'/%3E%3C/svg%3E");
+    background-size: 11px 11px;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.rt-tpl-vector-mood .rt-radio:checked + .rt-visual .rt-num {
+    color: var(--mood-text);
+}
+
+/* =========================================================================
+ * 4. heart-pulse — หัวใจความประทับใจ (Cumulative 1 -> 5 Hearts)
+ * ========================================================================= */
+@keyframes rtHeartPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.24); }
+    100% { transform: scale(1.1); }
+}
+
+.rt-tpl-heart-pulse .rt-heart-wrap {
+    width: clamp(40px, 10vw, 54px);
+    height: clamp(40px, 10vw, 54px);
+    border-radius: 16px;
+    background: #FFF1F2;
+    border: 1.5px solid #FECDD3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 5px;
+    transition: all 0.22s ease;
+}
+
+.rt-tpl-heart-pulse .rt-heart-svg {
+    width: clamp(24px, 6vw, 31px);
+    height: clamp(24px, 6vw, 31px);
+    fill: #FFE4E6;
+    stroke: #FDA4AF;
+    stroke-width: 1.8;
+    transition: fill 0.18s ease, stroke 0.18s ease, transform 0.22s ease;
+}
+
+.rt-tpl-heart-pulse .rt-option.is-lit .rt-heart-wrap,
+.rt-tpl-heart-pulse .rt-option.is-hover-lit .rt-heart-wrap,
+.rt-tpl-heart-pulse .rt-radio:checked + .rt-visual .rt-heart-wrap {
+    background: linear-gradient(145deg, #FFE4E6, #FECDD3);
+    border-color: #FB7185;
+    box-shadow: 0 4px 14px rgba(225, 29, 72, 0.2);
+}
+
+.rt-tpl-heart-pulse .rt-option.is-lit .rt-heart-svg,
+.rt-tpl-heart-pulse .rt-option.is-hover-lit .rt-heart-svg,
+.rt-tpl-heart-pulse .rt-radio:checked + .rt-visual .rt-heart-svg {
+    fill: #E11D48;
+    stroke: #BE123C;
+}
+
+.rt-tpl-heart-pulse .rt-option.is-exact .rt-heart-svg,
+.rt-tpl-heart-pulse .rt-radio:checked + .rt-visual .rt-heart-svg {
+    animation: rtHeartPop 0.35s ease forwards;
+}
+
+.rt-tpl-heart-pulse .rt-option.is-exact .rt-num,
+.rt-tpl-heart-pulse .rt-radio:checked + .rt-visual .rt-num {
+    color: #BE123C;
+}
+
+/* =========================================================================
+ * 5. pill-segmented — แถบสเกลโมเดิร์น (Modern Segmented Pill Bar)
+ * ========================================================================= */
+.rt-tpl-pill-segmented .rt-grid {
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 5px;
+    gap: 5px;
+}
+
+.rt-tpl-pill-segmented .rt-option {
+    padding: 0;
+}
+
+.rt-tpl-pill-segmented .rt-visual {
+    padding: 11px 4px;
+    border-radius: 12px;
+    background: transparent;
+    border: 1.5px solid transparent;
+    min-height: 62px;
+}
+
+.rt-tpl-pill-segmented .rt-option:hover .rt-visual {
+    background: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.rt-tpl-pill-segmented .rt-num {
+    font-size: clamp(1rem, 2.8vw, 1.25rem);
+    color: #334155;
+}
+
+.rt-tpl-pill-segmented .rt-radio:checked + .rt-visual {
+    background: var(--seg-bg);
+    border-color: var(--seg-bg);
+    box-shadow: 0 6px 16px var(--seg-shadow);
+    transform: translateY(-1px);
+}
+
+.rt-tpl-pill-segmented .rt-radio:checked + .rt-visual .rt-num,
+.rt-tpl-pill-segmented .rt-radio:checked + .rt-visual .rt-label {
+    color: #FFFFFF;
+}
+
+/* =========================================================================
+ * 6. likert-cards — การ์ดระดับคะแนน (Elevated Score Cards)
+ * ========================================================================= */
+.rt-tpl-likert-cards .rt-grid {
+    gap: 8px;
+}
+
+.rt-tpl-likert-cards .rt-option {
+    padding: 0;
+}
+
+.rt-tpl-likert-cards .rt-visual {
+    position: relative;
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    border-top: 4px solid var(--card-accent);
+    border-radius: 14px;
+    padding: 12px 4px 10px;
+    min-height: 78px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.rt-tpl-likert-cards .rt-card-check {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid #CBD5E1;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.rt-tpl-likert-cards .rt-card-check svg {
+    width: 10px;
+    height: 10px;
+    stroke: #FFFFFF;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: all 0.2s ease;
+}
+
+.rt-tpl-likert-cards .rt-num {
+    font-size: clamp(1.15rem, 3.2vw, 1.45rem);
+    color: #1E293B;
+    margin-bottom: 3px;
+}
+
+.rt-tpl-likert-cards .rt-option:hover .rt-visual {
+    border-color: var(--card-accent);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+}
+
+.rt-tpl-likert-cards .rt-radio:checked + .rt-visual {
+    background: var(--card-bg);
+    border-color: var(--card-accent);
+    box-shadow: 0 8px 18px var(--card-shadow);
+    transform: translateY(-2px);
+}
+
+.rt-tpl-likert-cards .rt-radio:checked + .rt-visual .rt-card-check {
+    background: var(--card-accent);
+    border-color: var(--card-accent);
+}
+
+.rt-tpl-likert-cards .rt-radio:checked + .rt-visual .rt-card-check svg {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.rt-tpl-likert-cards .rt-radio:checked + .rt-visual .rt-num {
+    color: var(--card-text);
+}
+
+/* =========================================================================
+ * 7. ribbon-medal — เหรียญรางวัลเกียรติยศ (Award & Medal Tiers)
+ * ========================================================================= */
+.rt-tpl-ribbon-medal .rt-medal-ring {
+    width: clamp(42px, 10.5vw, 56px);
+    height: clamp(42px, 10.5vw, 56px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F8FAFC;
+    border: 2px dashed #CBD5E1;
+    color: #94A3B8;
+    margin-bottom: 5px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-ribbon-medal .rt-medal-svg {
+    width: clamp(22px, 5.5vw, 28px);
+    height: clamp(22px, 5.5vw, 28px);
+}
+
+.rt-tpl-ribbon-medal .rt-option:hover .rt-medal-ring {
+    border-style: solid;
+    border-color: var(--medal-border);
+    background: var(--medal-bg);
+    color: var(--medal-color);
+    transform: scale(1.07);
+}
+
+.rt-tpl-ribbon-medal .rt-radio:checked + .rt-visual .rt-medal-ring {
+    border-style: solid;
+    border-color: var(--medal-border);
+    background: var(--medal-bg);
+    color: var(--medal-color);
+    transform: scale(1.14);
+    box-shadow: 0 6px 16px var(--medal-shadow);
+}
+
+.rt-tpl-ribbon-medal .rt-radio:checked + .rt-visual .rt-num {
+    color: var(--medal-color);
+}
+
+/* =========================================================================
+ * 8. thumb-meter — ไอคอนท่าทางความพอใจ (Gesture Squircle Tiles)
+ * ========================================================================= */
+.rt-tpl-thumb-meter .rt-thumb-tile {
+    width: clamp(42px, 10.5vw, 56px);
+    height: clamp(42px, 10.5vw, 56px);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    color: #64748B;
+    margin-bottom: 5px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-thumb-meter .rt-thumb-svg {
+    width: clamp(21px, 5.4vw, 27px);
+    height: clamp(21px, 5.4vw, 27px);
+}
+
+.rt-tpl-thumb-meter .rt-option:hover .rt-thumb-tile {
+    border-color: var(--thumb-color);
+    color: var(--thumb-color);
+    background: var(--thumb-soft);
+    transform: translateY(-2px);
+}
+
+.rt-tpl-thumb-meter .rt-radio:checked + .rt-visual .rt-thumb-tile {
+    background: var(--thumb-color);
+    border-color: var(--thumb-color);
+    color: #FFFFFF;
+    transform: scale(1.12);
+    box-shadow: 0 6px 16px var(--thumb-shadow);
+}
+
+.rt-tpl-thumb-meter .rt-radio:checked + .rt-visual .rt-num {
+    color: var(--thumb-color);
+}
+
+/* =========================================================================
+ * 9. battery-energy — ระดับพลังงานสเต็ปบาร์ (Cumulative Rising Energy Bars)
+ * ========================================================================= */
+.rt-tpl-battery-energy .rt-grid {
+    gap: 8px;
+}
+
+.rt-tpl-battery-energy .rt-bar-stage {
+    width: 100%;
+    max-width: 58px;
+    height: clamp(46px, 11vw, 58px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 4px 6px 0;
+    margin-bottom: 6px;
+}
+
+.rt-tpl-battery-energy .rt-bar-pillar {
+    width: 100%;
+    max-width: 34px;
+    height: var(--bar-h);
+    border-radius: 8px 8px 4px 4px;
+    background: #E2E8F0;
+    border: 1.5px solid #CBD5E1;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-battery-energy .rt-option.is-lit .rt-bar-pillar,
+.rt-tpl-battery-energy .rt-option.is-hover-lit .rt-bar-pillar,
+.rt-tpl-battery-energy .rt-radio:checked + .rt-visual .rt-bar-pillar {
+    background: var(--bar-color);
+    border-color: var(--bar-color);
+    box-shadow: 0 4px 12px var(--bar-shadow);
+}
+
+.rt-tpl-battery-energy .rt-option.is-exact .rt-bar-pillar,
+.rt-tpl-battery-energy .rt-radio:checked + .rt-visual .rt-bar-pillar {
+    transform: scaleY(1.07);
+    transform-origin: bottom;
+}
+
+.rt-tpl-battery-energy .rt-option.is-exact .rt-num,
+.rt-tpl-battery-energy .rt-radio:checked + .rt-visual .rt-num {
+    color: var(--bar-text);
+}
+
+/* =========================================================================
+ * 10. thermometer-heat — แถบสีไล่ระดับสเปกตรัม (Color Spectrum Scale)
+ * ========================================================================= */
+.rt-tpl-thermometer-heat .rt-grid {
+    position: relative;
+    gap: 6px;
+}
+
+.rt-tpl-thermometer-heat .rt-grid::before {
+    content: "";
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 44px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #10B981, #84CC16, #F59E0B, #F97316, #EF4444);
+    opacity: 0.28;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.rt-tpl-thermometer-heat .rt-option {
+    z-index: 1;
+}
+
+.rt-tpl-thermometer-heat .rt-heat-cap {
+    width: 100%;
+    max-width: 84px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--heat-soft);
+    border: 1.5px solid var(--heat-border);
+    color: var(--heat-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-en, 'Inter', sans-serif);
+    font-weight: 700;
+    font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+    margin-bottom: 6px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-thermometer-heat .rt-heat-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2.5px solid var(--heat-solid);
+    margin-bottom: 5px;
+    transition: all 0.2s ease;
+}
+
+.rt-tpl-thermometer-heat .rt-option:hover .rt-heat-cap {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px var(--heat-shadow);
+}
+
+.rt-tpl-thermometer-heat .rt-radio:checked + .rt-visual .rt-heat-cap {
+    background: var(--heat-solid);
+    border-color: var(--heat-solid);
+    color: #FFFFFF;
+    transform: translateY(-3px) scale(1.06);
+    box-shadow: 0 6px 16px var(--heat-shadow);
+}
+
+.rt-tpl-thermometer-heat .rt-radio:checked + .rt-visual .rt-heat-dot {
+    background: var(--heat-solid);
+    transform: scale(1.3);
+    box-shadow: 0 0 0 4px var(--heat-soft);
+}
+
+.rt-tpl-thermometer-heat .rt-radio:checked + .rt-visual .rt-label {
+    color: var(--heat-text);
+    font-weight: 700;
+}
+
+/* =========================================================================
+ * 11. academic-bubble — วงกลมมาตรฐานวิจัย (Formal Academic OMR Bubbles)
+ * ========================================================================= */
+.rt-tpl-academic-bubble .rt-grid {
+    position: relative;
+    gap: 6px;
+}
+
+.rt-tpl-academic-bubble .rt-grid::before {
+    content: "";
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 26px;
+    height: 2px;
+    background: #CBD5E1;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.rt-tpl-academic-bubble .rt-option {
+    z-index: 1;
+}
+
+.rt-tpl-academic-bubble .rt-bubble-circle {
+    width: clamp(38px, 9.5vw, 48px);
+    height: clamp(38px, 9.5vw, 48px);
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2px solid #94A3B8;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-en, 'Inter', sans-serif);
+    font-weight: 700;
+    font-size: clamp(1rem, 2.6vw, 1.2rem);
+    margin-bottom: 6px;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-academic-bubble .rt-option:hover .rt-bubble-circle {
+    border-color: #4F46E5;
+    color: #4F46E5;
+    background: #EEF2FF;
+    transform: scale(1.06);
+}
+
+.rt-tpl-academic-bubble .rt-radio:checked + .rt-visual .rt-bubble-circle {
+    background: #4F46E5;
+    border-color: #4F46E5;
+    color: #FFFFFF;
+    transform: scale(1.12);
+    box-shadow: 0 0 0 5px rgba(79, 70, 229, 0.2), 0 4px 12px rgba(79, 70, 229, 0.32);
+}
+
+.rt-tpl-academic-bubble .rt-radio:checked + .rt-visual .rt-label {
+    color: #3730A3;
+    font-weight: 700;
+}
+
+/* =========================================================================
+ * Admin Template Picker Gallery Styles (Scoped)
+ * ========================================================================= */
+.rating-template-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 12px;
+}
+
+.rt-picker-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 2px solid #E2E8F0;
+    background: #FFFFFF;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+    min-width: 0;
+}
+
+.rt-picker-card:hover {
+    border-color: #A5B4FC;
+    background: #FAFBFF;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.08);
+}
+
+.rt-picker-card:focus-visible {
+    outline: 3px solid #4F46E5;
+    outline-offset: 2px;
+}
+
+.rt-picker-card.is-selected {
+    border-color: #4F46E5;
+    background: #F5F7FF;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+}
+
+.rt-picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.rt-picker-name {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #1E293B;
+    line-height: 1.25;
+}
+
+.rt-picker-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #4F46E5;
+    color: #FFFFFF;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    flex-shrink: 0;
+}
+
+.rt-picker-card.is-selected .rt-picker-check {
+    display: inline-flex;
+}
+
+.rt-picker-thumb {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 9px;
+    padding: 8px 6px;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    pointer-events: none;
+}
+
+.rt-picker-card.is-selected .rt-picker-thumb {
+    background: #FFFFFF;
+    border-color: #C7D2FE;
+}
+
+.rt-picker-desc {
+    font-size: 0.74rem;
+    color: #64748B;
+    line-height: 1.35;
+}
+
+/* Live interactive preview panel inside admin/survey-edit.html */
+.rt-live-preview-box {
+    margin-top: 16px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%);
+    border: 1px solid #CBD5E1;
+}
+
+.rt-live-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.rt-live-preview-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #EEF2FF;
+    color: #3730A3;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+/* Compact mini-preview thumbs inside picker cards */
+.rt-mini-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+}
+
+.rt-mini-emoji {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #E2E8F0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    filter: grayscale(100%);
+    opacity: 0.7;
+}
+
+.rt-mini-emoji.is-hi {
+    background: #DCFCE7;
+    border: 1.5px solid #22C55E;
+    filter: none;
+    opacity: 1;
+}
+
+.rt-mini-star {
+    width: 22px;
+    height: 22px;
+}
+
+.rt-mini-heart {
+    width: 21px;
+    height: 21px;
+}
+
+.rt-mini-seg {
+    flex: 1;
+    height: 26px;
+    border-radius: 7px;
+    background: #E2E8F0;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rt-mini-seg.is-hi {
+    background: #059669;
+    color: #FFFFFF;
+}
+
+.rt-mini-card {
+    flex: 1;
+    height: 30px;
+    border-radius: 6px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-top: 3px solid var(--mc);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rt-mini-card.is-hi {
+    background: #ECFDF5;
+    border-color: #10B981;
+    color: #065F46;
+}
+
+.rt-mini-bar-wrap {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    width: 100%;
+    padding: 0 8px;
+}
+
+.rt-mini-bar {
+    width: 14px;
+    border-radius: 4px 4px 2px 2px;
+}
+
+.rt-mini-heat {
+    flex: 1;
+    height: 22px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.rt-mini-bubble-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 6px;
+}
+
+.rt-mini-bubble-row::before {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 50%;
+    height: 2px;
+    background: #CBD5E1;
+}
+
+.rt-mini-bubble {
+    position: relative;
+    z-index: 1;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 1.8px solid #94A3B8;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rt-mini-bubble.is-hi {
+    background: #4F46E5;
+    border-color: #4F46E5;
+    color: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.22);
+}
+
+.rt-mini-tile {
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #64748B;
+}
+
+.rt-mini-tile.is-hi {
+    background: #059669;
+    border-color: #059669;
+    color: #FFFFFF;
+}
+
+.rt-mini-medal {
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px dashed #CBD5E1;
+    background: #FFFFFF;
+    color: #94A3B8;
+}
+
+.rt-mini-tile svg,
+.rt-mini-medal svg {
+    width: 15px;
+    height: 15px;
+    display: block;
+}
+
+.rt-mini-row svg {
+    display: block;
+    flex-shrink: 0;
+}
+
+.rt-mini-medal.is-hi {
+    border-style: solid;
+    border-color: #D97706;
+    background: #FEF3C7;
+    color: #B45309;
+}
+
+/* =========================================================================
+ * Responsive Tuning (Mobile 480px & 360px)
+ * ========================================================================= */
+@media (max-width: 480px) {
+    .rt-grid {
+        gap: 4px;
+    }
+
+    .rt-tpl-emoji-classic .rt-emoji-circle,
+    .rt-tpl-vector-mood .rt-face-badge,
+    .rt-tpl-ribbon-medal .rt-medal-ring,
+    .rt-tpl-thumb-meter .rt-thumb-tile {
+        width: clamp(34px, 9vw, 44px);
+        height: clamp(34px, 9vw, 44px);
+    }
+
+    .rt-tpl-star-gold .rt-star-wrap,
+    .rt-tpl-heart-pulse .rt-heart-wrap {
+        width: clamp(34px, 9vw, 44px);
+        height: clamp(34px, 9vw, 44px);
+    }
+
+    .rt-tpl-likert-cards .rt-visual {
+        padding: 10px 2px 8px;
+        min-height: 68px;
+    }
+
+    .rt-tpl-likert-cards .rt-card-check {
+        width: 13px;
+        height: 13px;
+        top: 4px;
+        right: 4px;
+    }
+
+    .rt-tpl-pill-segmented .rt-visual {
+        padding: 9px 2px;
+        min-height: 54px;
+    }
+
+    .rt-tpl-thermometer-heat .rt-heat-cap {
+        height: 30px;
+        border-radius: 8px;
+    }
+
+    .rt-tpl-thermometer-heat .rt-grid::before {
+        top: 39px;
+    }
+
+    .rt-tpl-academic-bubble .rt-bubble-circle {
+        width: 34px;
+        height: 34px;
+        font-size: 0.92rem;
+    }
+
+    .rt-tpl-academic-bubble .rt-grid::before {
+        top: 21px;
+    }
+
+    .rt-label {
+        font-size: 0.6rem;
+        letter-spacing: -0.02em;
+    }
+
+    .rating-template-picker {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+}
+
+@media (max-width: 360px) {
+    .rt-grid {
+        gap: 2px;
+    }
+
+    .rt-label {
+        font-size: 0.54rem;
+    }
+
+    .rt-tpl-emoji-classic .rt-emoji-circle {
+        width: 32px;
+        height: 32px;
+        font-size: 1.15rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rt-visual,
+    .rt-tpl-emoji-classic .rt-emoji-circle,
+    .rt-tpl-star-gold .rt-star-wrap,
+    .rt-tpl-star-gold .rt-star-svg,
+    .rt-tpl-vector-mood .rt-face-badge,
+    .rt-tpl-heart-pulse .rt-heart-svg,
+    .rt-tpl-ribbon-medal .rt-medal-ring,
+    .rt-tpl-thumb-meter .rt-thumb-tile,
+    .rt-tpl-battery-energy .rt-bar-pillar,
+    .rt-tpl-thermometer-heat .rt-heat-cap,
+    .rt-tpl-academic-bubble .rt-bubble-circle {
+        transition: none !important;
+        animation: none !important;
+    }
+}
