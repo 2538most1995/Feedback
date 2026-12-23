@@ -175,17 +175,41 @@ async function loadSurveyStats(surveyId) {
         // Update overview cards
         const totalEl = document.getElementById('statsTotalResponses');
         const avgEl = document.getElementById('statsAvgRating');
-        if (totalEl) totalEl.textContent = (data.total_responses || 0).toLocaleString();
+        if (totalEl) totalEl.innerHTML = `${(data.total_responses || 0).toLocaleString()} <span class="stat-unit">คน</span>`;
         if (avgEl) avgEl.innerHTML = `${parseFloat(data.avg_rating || 0).toFixed(2)} <span class="stat-unit">/ 5.00</span>`;
 
         // Find highest/lowest questions
         const questions = data.questions || [];
+        const highEl = document.getElementById('statsHighest');
+        const lowEl = document.getElementById('statsLowest');
+        const highScoreEl = document.getElementById('statsHighestScore');
+        const lowScoreEl = document.getElementById('statsLowestScore');
         if (questions.length > 0) {
-            const sorted = [...questions].sort((a, b) => parseFloat(b.avg_rating || 0) - parseFloat(a.avg_rating || 0));
-            const highEl = document.getElementById('statsHighest');
-            const lowEl = document.getElementById('statsLowest');
-            if (highEl) highEl.innerHTML = `${sorted[0].question_text} <strong style="color:var(--success);">(${parseFloat(sorted[0].avg_rating || 0).toFixed(2)})</strong>`;
-            if (lowEl) lowEl.innerHTML = `${sorted[sorted.length - 1].question_text} <strong style="color:var(--error);">(${parseFloat(sorted[sorted.length - 1].avg_rating || 0).toFixed(2)})</strong>`;
+            const rated = questions.filter(q => parseInt(q.count || 0, 10) > 0);
+            const sorted = [...(rated.length > 0 ? rated : questions)].sort((a, b) => parseFloat(b.avg_rating || 0) - parseFloat(a.avg_rating || 0));
+            const high = sorted[0];
+            const low = sorted[sorted.length - 1];
+            if (highEl) {
+                highEl.textContent = high.question_text || '-';
+                highEl.title = high.question_text || '';
+            }
+            if (highScoreEl) {
+                highScoreEl.textContent = parseFloat(high.avg_rating || 0).toFixed(2);
+                highScoreEl.style.display = 'inline-flex';
+            }
+            if (lowEl) {
+                lowEl.textContent = low.question_text || '-';
+                lowEl.title = low.question_text || '';
+            }
+            if (lowScoreEl) {
+                lowScoreEl.textContent = parseFloat(low.avg_rating || 0).toFixed(2);
+                lowScoreEl.style.display = 'inline-flex';
+            }
+        } else {
+            if (highEl) highEl.textContent = '-';
+            if (lowEl) lowEl.textContent = '-';
+            if (highScoreEl) highScoreEl.style.display = 'none';
+            if (lowScoreEl) lowScoreEl.style.display = 'none';
         }
 
         // Render charts
