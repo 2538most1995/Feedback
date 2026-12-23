@@ -3,6 +3,7 @@
 let currentSurveyId = null;
 let currentSurveyResponseCount = 0;
 let currentRatingTemplate = 'emoji-classic';
+let currentRatingCategory = 'all';
 let preserveIdsOnSave = false;
 let sectionSeq = 0;
 let questionSeq = 0;
@@ -92,10 +93,54 @@ function loadSurveyFromObject(survey) {
 }
 
 function initRatingTemplatePicker() {
+    if (typeof RatingTemplates === 'undefined') return;
+    const countDesc = document.getElementById('ratingTemplateCountDesc');
+    if (countDesc) {
+        countDesc.textContent = `เลือกรูปแบบการให้คะแนน 1–5 ระดับสำหรับคำถามแบบประเมินในชุดนี้ (มีให้เลือก ${RatingTemplates.LIST.length} รูปแบบ)`;
+    }
+    renderRatingCategoryTabs();
+    renderRatingTemplateGrid();
+    renderLiveTemplatePreview();
+}
+
+function renderRatingCategoryTabs() {
+    const tabsHost = document.getElementById('ratingTemplateCategoryTabs');
+    if (!tabsHost || typeof RatingTemplates === 'undefined') return;
+    const cats = RatingTemplates.CATEGORIES || [{ id: 'all', label: 'ทั้งหมด' }];
+    tabsHost.innerHTML = cats.map(cat => {
+        const count = cat.id === 'all'
+            ? RatingTemplates.LIST.length
+            : RatingTemplates.LIST.filter(t => t.category === cat.id).length;
+        const active = currentRatingCategory === cat.id;
+        return `
+            <button
+                type="button"
+                role="tab"
+                aria-selected="${active ? 'true' : 'false'}"
+                class="rt-cat-tab ${active ? 'is-active' : ''}"
+                onclick="filterRatingTemplateCategory('${cat.id}')"
+            >
+                <span>${escapeHtml(cat.label)}</span>
+                <span class="rt-cat-count">${count}</span>
+            </button>
+        `;
+    }).join('');
+}
+
+function filterRatingTemplateCategory(catId) {
+    currentRatingCategory = catId || 'all';
+    renderRatingCategoryTabs();
+    renderRatingTemplateGrid();
+}
+
+function renderRatingTemplateGrid() {
     const picker = document.getElementById('ratingTemplatePicker');
     if (!picker || typeof RatingTemplates === 'undefined') return;
 
-    picker.innerHTML = RatingTemplates.LIST.map((tpl, idx) => {
+    const list = RatingTemplates.LIST.map((tpl, idx) => ({ tpl, idx }))
+        .filter(({ tpl }) => currentRatingCategory === 'all' || tpl.category === currentRatingCategory);
+
+    picker.innerHTML = list.map(({ tpl, idx }) => {
         const isSelected = tpl.id === currentRatingTemplate;
         const badgeTag = idx === 0 ? 'ค่าเริ่มต้น' : `แบบที่ ${idx + 1}`;
         return `
@@ -116,8 +161,6 @@ function initRatingTemplatePicker() {
             </button>
         `;
     }).join('');
-
-    renderLiveTemplatePreview();
 }
 
 function selectRatingTemplate(templateId) {

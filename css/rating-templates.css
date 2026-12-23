@@ -92,11 +92,12 @@
 }
 
 .rt-label {
-    font-size: clamp(0.6rem, 1.8vw, 0.78rem);
+    font-size: clamp(0.62rem, 1.8vw, 0.78rem);
     color: var(--text-secondary, #64748B);
     margin-top: 2px;
+    padding-block: 1px;
     text-align: center;
-    line-height: 1.15;
+    line-height: 1.35;
     white-space: nowrap;
 }
 
@@ -781,6 +782,638 @@
 }
 
 /* =========================================================================
+ * 12. flame-streak — เปลวไฟความประทับใจ (Cumulative 1 -> 5 Blazing Flames)
+ * ========================================================================= */
+@keyframes rtFlameFlicker {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.18) rotate(-3deg); }
+    100% { transform: scale(1.08) rotate(0deg); }
+}
+
+.rt-tpl-flame-streak .rt-flame-wrap {
+    width: clamp(40px, 10vw, 54px);
+    height: clamp(40px, 10vw, 54px);
+    border-radius: 16px;
+    background: #FFF7ED;
+    border: 1.5px solid #FED7AA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 5px;
+    transition: all 0.22s ease;
+}
+
+.rt-tpl-flame-streak .rt-flame-svg {
+    width: clamp(23px, 5.8vw, 30px);
+    height: clamp(23px, 5.8vw, 30px);
+    color: #CBD5E1;
+    transition: color 0.18s ease, transform 0.22s ease, filter 0.18s ease;
+}
+
+.rt-tpl-flame-streak .rt-flame-core {
+    fill: #F1F5F9;
+    transition: fill 0.18s ease;
+}
+
+.rt-tpl-flame-streak .rt-option.is-lit .rt-flame-wrap,
+.rt-tpl-flame-streak .rt-option.is-hover-lit .rt-flame-wrap,
+.rt-tpl-flame-streak .rt-radio:checked + .rt-visual .rt-flame-wrap {
+    background: linear-gradient(145deg, #FFEDD5, #FED7AA);
+    border-color: #F97316;
+    box-shadow: 0 5px 14px rgba(249, 115, 22, 0.28);
+}
+
+.rt-tpl-flame-streak .rt-option.is-lit .rt-flame-svg,
+.rt-tpl-flame-streak .rt-option.is-hover-lit .rt-flame-svg,
+.rt-tpl-flame-streak .rt-radio:checked + .rt-visual .rt-flame-svg {
+    color: #EA580C;
+    filter: drop-shadow(0 2px 6px rgba(234, 88, 12, 0.42));
+}
+
+.rt-tpl-flame-streak .rt-option.is-lit .rt-flame-core,
+.rt-tpl-flame-streak .rt-option.is-hover-lit .rt-flame-core,
+.rt-tpl-flame-streak .rt-radio:checked + .rt-visual .rt-flame-core {
+    fill: #FDE047;
+}
+
+.rt-tpl-flame-streak .rt-option.is-exact .rt-flame-svg,
+.rt-tpl-flame-streak .rt-radio:checked + .rt-visual .rt-flame-svg {
+    animation: rtFlameFlicker 0.34s ease forwards;
+}
+
+.rt-tpl-flame-streak .rt-option.is-exact .rt-num,
+.rt-tpl-flame-streak .rt-radio:checked + .rt-visual .rt-num {
+    color: #C2410C;
+}
+
+/* =========================================================================
+ * 13. gem-diamond — เพชรเจียระไนพรีเมียม (Cumulative 1 -> 5 Luxury Gems)
+ * ========================================================================= */
+.rt-tpl-gem-diamond .rt-gem-wrap {
+    width: clamp(40px, 10vw, 54px);
+    height: clamp(40px, 10vw, 54px);
+    border-radius: 14px;
+    background: #F0F9FF;
+    border: 1.5px solid #BAE6FD;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 5px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-gem-diamond .rt-gem-svg {
+    width: clamp(24px, 6vw, 31px);
+    height: clamp(24px, 6vw, 31px);
+    color: #CBD5E1;
+    transition: color 0.18s ease, transform 0.22s ease, filter 0.18s ease;
+}
+
+.rt-tpl-gem-diamond .rt-option.is-lit .rt-gem-wrap,
+.rt-tpl-gem-diamond .rt-option.is-hover-lit .rt-gem-wrap,
+.rt-tpl-gem-diamond .rt-radio:checked + .rt-visual .rt-gem-wrap {
+    background: linear-gradient(145deg, #E0F2FE, #DBEAFE);
+    border-color: #0284C7;
+    box-shadow: 0 5px 15px rgba(2, 132, 199, 0.25);
+}
+
+.rt-tpl-gem-diamond .rt-option.is-lit .rt-gem-svg,
+.rt-tpl-gem-diamond .rt-option.is-hover-lit .rt-gem-svg,
+.rt-tpl-gem-diamond .rt-radio:checked + .rt-visual .rt-gem-svg {
+    color: #0284C7;
+    filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.35));
+}
+
+.rt-tpl-gem-diamond .rt-option.is-exact .rt-gem-wrap,
+.rt-tpl-gem-diamond .rt-radio:checked + .rt-visual .rt-gem-wrap {
+    transform: translateY(-2px) scale(1.1);
+}
+
+.rt-tpl-gem-diamond .rt-option.is-exact .rt-num,
+.rt-tpl-gem-diamond .rt-radio:checked + .rt-visual .rt-num {
+    color: #0369A1;
+}
+
+/* =========================================================================
+ * 14. weather-sky — สภาพอากาศความรู้สึก (Weather Forecast Moods)
+ * ========================================================================= */
+.rt-tpl-weather-sky .rt-weather-orb {
+    width: clamp(44px, 10.8vw, 58px);
+    height: clamp(44px, 10.8vw, 58px);
+    border-radius: 18px;
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 5px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-weather-sky .rt-weather-svg {
+    width: clamp(28px, 7vw, 36px);
+    height: clamp(28px, 7vw, 36px);
+    opacity: 0.58;
+    filter: saturate(0.35);
+    transition: all 0.2s ease;
+}
+
+.rt-tpl-weather-sky .rt-option:hover .rt-weather-orb {
+    background: var(--sky-bg);
+    border-color: var(--sky-border);
+    transform: translateY(-2px);
+}
+
+.rt-tpl-weather-sky .rt-option:hover .rt-weather-svg {
+    opacity: 0.95;
+    filter: saturate(1);
+}
+
+.rt-tpl-weather-sky .rt-radio:checked + .rt-visual .rt-weather-orb {
+    background: var(--sky-bg);
+    border-color: var(--sky-border);
+    transform: scale(1.12);
+    box-shadow: 0 7px 18px var(--sky-shadow);
+}
+
+.rt-tpl-weather-sky .rt-radio:checked + .rt-visual .rt-weather-svg {
+    opacity: 1;
+    filter: saturate(1.12);
+}
+
+.rt-tpl-weather-sky .rt-radio:checked + .rt-visual .rt-num {
+    color: var(--sky-text);
+}
+
+/* =========================================================================
+ * 15. plant-growth — ต้นไม้แห่งการเติบโต (Botanical Learning Progression)
+ * ========================================================================= */
+.rt-tpl-plant-growth .rt-plant-pot {
+    width: clamp(44px, 10.8vw, 58px);
+    height: clamp(44px, 10.8vw, 58px);
+    border-radius: 50%;
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 5px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-plant-growth .rt-plant-svg {
+    width: clamp(28px, 7vw, 36px);
+    height: clamp(28px, 7vw, 36px);
+    opacity: 0.55;
+    filter: saturate(0.3);
+    transition: all 0.2s ease;
+}
+
+.rt-tpl-plant-growth .rt-option:hover .rt-plant-pot {
+    background: var(--plant-bg);
+    border-color: var(--plant-border);
+    transform: translateY(-2px);
+}
+
+.rt-tpl-plant-growth .rt-option:hover .rt-plant-svg {
+    opacity: 0.95;
+    filter: saturate(1);
+}
+
+.rt-tpl-plant-growth .rt-radio:checked + .rt-visual .rt-plant-pot {
+    background: var(--plant-bg);
+    border-color: var(--plant-border);
+    transform: scale(1.13);
+    box-shadow: 0 6px 16px var(--plant-shadow);
+}
+
+.rt-tpl-plant-growth .rt-radio:checked + .rt-visual .rt-plant-svg {
+    opacity: 1;
+    filter: saturate(1.1);
+}
+
+.rt-tpl-plant-growth .rt-radio:checked + .rt-visual .rt-num {
+    color: var(--plant-text);
+}
+
+/* =========================================================================
+ * 16. grade-stamp — ตราประทับเกรด A–F (Academic Grade Seals)
+ * ========================================================================= */
+.rt-tpl-grade-stamp .rt-stamp-seal {
+    width: clamp(44px, 10.8vw, 56px);
+    height: clamp(44px, 10.8vw, 56px);
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 2px solid #CBD5E1;
+    box-shadow: inset 0 0 0 3px #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    margin-bottom: 5px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-grade-stamp .rt-stamp-letter {
+    font-family: var(--font-en, 'Inter', sans-serif);
+    font-weight: 800;
+    font-size: clamp(1.15rem, 3.2vw, 1.5rem);
+    color: #64748B;
+    letter-spacing: -0.02em;
+}
+
+.rt-tpl-grade-stamp .rt-stamp-sub {
+    font-family: var(--font-en, 'Inter', sans-serif);
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #94A3B8;
+    margin-top: 2px;
+}
+
+.rt-tpl-grade-stamp .rt-option:hover .rt-stamp-seal {
+    border-color: var(--stamp-color);
+    background: var(--stamp-soft);
+    transform: translateY(-2px);
+}
+
+.rt-tpl-grade-stamp .rt-option:hover .rt-stamp-letter {
+    color: var(--stamp-color);
+}
+
+.rt-tpl-grade-stamp .rt-radio:checked + .rt-visual .rt-stamp-seal {
+    background: var(--stamp-color);
+    border-color: var(--stamp-color);
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.3), 0 6px 16px var(--stamp-shadow);
+    transform: scale(1.12) rotate(-2deg);
+}
+
+.rt-tpl-grade-stamp .rt-radio:checked + .rt-visual .rt-stamp-letter,
+.rt-tpl-grade-stamp .rt-radio:checked + .rt-visual .rt-stamp-sub {
+    color: #FFFFFF;
+}
+
+.rt-tpl-grade-stamp .rt-radio:checked + .rt-visual .rt-label {
+    color: var(--stamp-text);
+    font-weight: 700;
+}
+
+/* =========================================================================
+ * 17. dot-step-slider — สเกลจุดเชื่อมต่อ (Connected Stepped Slider)
+ * ========================================================================= */
+.rt-tpl-dot-step-slider .rt-grid {
+    position: relative;
+    gap: 0;
+}
+
+.rt-tpl-dot-step-slider .rt-option {
+    padding: 4px 0;
+}
+
+.rt-tpl-dot-step-slider .rt-slider-rail {
+    position: relative;
+    width: 100%;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.rt-tpl-dot-step-slider .rt-slider-rail::before,
+.rt-tpl-dot-step-slider .rt-slider-rail::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    height: 5px;
+    transform: translateY(-50%);
+    background: #E2E8F0;
+    transition: background-color 0.2s ease;
+    z-index: 0;
+}
+
+.rt-tpl-dot-step-slider .rt-slider-rail::before {
+    left: 0;
+    right: 50%;
+}
+
+.rt-tpl-dot-step-slider .rt-slider-rail::after {
+    left: 50%;
+    right: 0;
+}
+
+.rt-tpl-dot-step-slider .rt-option:first-child .rt-slider-rail::before,
+.rt-tpl-dot-step-slider .rt-option:last-child .rt-slider-rail::after {
+    display: none;
+}
+
+.rt-tpl-dot-step-slider .rt-slider-node {
+    position: relative;
+    z-index: 1;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 3px solid #CBD5E1;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-dot-step-slider .rt-option.is-lit .rt-slider-rail::before,
+.rt-tpl-dot-step-slider .rt-option.is-hover-lit .rt-slider-rail::before {
+    background: #4F46E5;
+}
+
+.rt-tpl-dot-step-slider .rt-option.is-lit:not(.is-exact) .rt-slider-rail::after,
+.rt-tpl-dot-step-slider .rt-option.is-hover-lit:not(.is-hover-exact) .rt-slider-rail::after {
+    background: #4F46E5;
+}
+
+.rt-tpl-dot-step-slider .rt-option.is-lit .rt-slider-node,
+.rt-tpl-dot-step-slider .rt-option.is-hover-lit .rt-slider-node {
+    border-color: #4F46E5;
+    background: #4F46E5;
+}
+
+.rt-tpl-dot-step-slider .rt-option.is-exact .rt-slider-node,
+.rt-tpl-dot-step-slider .rt-radio:checked + .rt-visual .rt-slider-node {
+    width: 26px;
+    height: 26px;
+    background: #FFFFFF;
+    border: 5px solid #4F46E5;
+    box-shadow: 0 0 0 5px rgba(79, 70, 229, 0.2), 0 3px 10px rgba(79, 70, 229, 0.35);
+}
+
+.rt-tpl-dot-step-slider .rt-option.is-exact .rt-num,
+.rt-tpl-dot-step-slider .rt-radio:checked + .rt-visual .rt-num {
+    color: #3730A3;
+}
+
+/* =========================================================================
+ * 18. swiss-minimal — เรียบหรูสไตล์มินิมอล (Editorial Swiss Monochrome)
+ * ========================================================================= */
+.rt-tpl-swiss-minimal .rt-grid {
+    gap: 0;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #FFFFFF;
+}
+
+.rt-tpl-swiss-minimal .rt-option {
+    padding: 0;
+    border-right: 1px solid #E2E8F0;
+}
+
+.rt-tpl-swiss-minimal .rt-option:last-child {
+    border-right: none;
+}
+
+.rt-tpl-swiss-minimal .rt-visual {
+    padding: 13px 4px 11px;
+    min-height: 70px;
+    background: #FFFFFF;
+    position: relative;
+}
+
+.rt-tpl-swiss-minimal .rt-swiss-bar {
+    position: absolute;
+    bottom: 0;
+    left: 20%;
+    right: 20%;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: transparent;
+    transition: all 0.2s ease;
+}
+
+.rt-tpl-swiss-minimal .rt-num {
+    font-size: clamp(1.1rem, 3vw, 1.38rem);
+    color: #1E293B;
+    letter-spacing: -0.02em;
+}
+
+.rt-tpl-swiss-minimal .rt-option:hover .rt-visual {
+    background: #F8FAFC;
+}
+
+.rt-tpl-swiss-minimal .rt-option:hover .rt-swiss-bar {
+    background: #94A3B8;
+}
+
+.rt-tpl-swiss-minimal .rt-radio:checked + .rt-visual {
+    background: #0F172A;
+}
+
+.rt-tpl-swiss-minimal .rt-radio:checked + .rt-visual .rt-num {
+    color: #FFFFFF;
+}
+
+.rt-tpl-swiss-minimal .rt-radio:checked + .rt-visual .rt-label {
+    color: #CBD5E1;
+}
+
+.rt-tpl-swiss-minimal .rt-radio:checked + .rt-visual .rt-swiss-bar {
+    left: 0;
+    right: 0;
+    background: #38BDF8;
+}
+
+/* =========================================================================
+ * 19. soft-3d-keys — ปุ่มกด 3D นุ่มมือ (Tactile 3D Push Keys)
+ * ========================================================================= */
+.rt-tpl-soft-3d-keys .rt-grid {
+    gap: 8px;
+}
+
+.rt-tpl-soft-3d-keys .rt-option {
+    padding: 0 0 6px;
+}
+
+.rt-tpl-soft-3d-keys .rt-visual {
+    background: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 13px;
+    padding: 11px 4px 9px;
+    min-height: 68px;
+    box-shadow: 0 5px 0 #CBD5E1, 0 7px 12px rgba(15, 23, 42, 0.06);
+}
+
+.rt-tpl-soft-3d-keys .rt-option:hover .rt-visual {
+    border-color: var(--key-bg);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 0 var(--key-lip), 0 8px 16px var(--key-shadow);
+}
+
+.rt-tpl-soft-3d-keys .rt-option:active .rt-visual,
+.rt-tpl-soft-3d-keys .rt-radio:checked + .rt-visual {
+    background: var(--key-bg);
+    border-color: var(--key-lip);
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--key-lip), 0 4px 12px var(--key-shadow);
+}
+
+.rt-tpl-soft-3d-keys .rt-radio:checked + .rt-visual .rt-num,
+.rt-tpl-soft-3d-keys .rt-radio:checked + .rt-visual .rt-label {
+    color: #FFFFFF;
+}
+
+/* =========================================================================
+ * 20. speed-gauge — มาตรวัดระดับคะแนน (Radial Dial Gauges)
+ * ========================================================================= */
+.rt-tpl-speed-gauge .rt-gauge-box {
+    width: clamp(46px, 11.2vw, 62px);
+    height: clamp(34px, 8vw, 44px);
+    border-radius: 12px;
+    background: #F8FAFC;
+    border: 1.5px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 5px;
+    padding: 3px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-speed-gauge .rt-gauge-svg {
+    width: 100%;
+    height: 100%;
+    opacity: 0.65;
+    transition: opacity 0.2s ease;
+}
+
+.rt-tpl-speed-gauge .rt-option:hover .rt-gauge-box {
+    border-color: var(--gauge-color);
+    background: var(--gauge-soft);
+    transform: translateY(-2px);
+}
+
+.rt-tpl-speed-gauge .rt-option:hover .rt-gauge-svg {
+    opacity: 1;
+}
+
+.rt-tpl-speed-gauge .rt-radio:checked + .rt-visual .rt-gauge-box {
+    background: var(--gauge-soft);
+    border-color: var(--gauge-color);
+    transform: scale(1.12);
+    box-shadow: 0 6px 14px var(--gauge-shadow);
+}
+
+.rt-tpl-speed-gauge .rt-radio:checked + .rt-visual .rt-gauge-svg {
+    opacity: 1;
+}
+
+.rt-tpl-speed-gauge .rt-radio:checked + .rt-visual .rt-num {
+    color: var(--gauge-text);
+}
+
+/* =========================================================================
+ * 21. cat-mascot — น้องแมวอารมณ์ดี (Playful Cute Mascot Faces)
+ * ========================================================================= */
+.rt-tpl-cat-mascot .rt-cat-badge {
+    width: clamp(44px, 10.8vw, 58px);
+    height: clamp(44px, 10.8vw, 58px);
+    border-radius: 50%;
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 5px;
+    transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.rt-tpl-cat-mascot .rt-cat-svg {
+    width: clamp(32px, 8vw, 44px);
+    height: clamp(32px, 8vw, 44px);
+    opacity: 0.56;
+    filter: saturate(0.28);
+    transition: all 0.22s ease;
+}
+
+.rt-tpl-cat-mascot .rt-option:hover .rt-cat-badge {
+    background: var(--cat-bg);
+    border-color: var(--cat-border);
+    transform: translateY(-2px) scale(1.06);
+}
+
+.rt-tpl-cat-mascot .rt-option:hover .rt-cat-svg {
+    opacity: 0.94;
+    filter: saturate(1);
+}
+
+.rt-tpl-cat-mascot .rt-radio:checked + .rt-visual .rt-cat-badge {
+    background: var(--cat-bg);
+    border-color: var(--cat-border);
+    transform: scale(1.14);
+    box-shadow: 0 6px 16px var(--cat-shadow);
+}
+
+.rt-tpl-cat-mascot .rt-radio:checked + .rt-visual .rt-cat-svg {
+    opacity: 1;
+    filter: saturate(1.1);
+}
+
+.rt-tpl-cat-mascot .rt-radio:checked + .rt-visual .rt-num {
+    color: var(--cat-text);
+}
+
+/* =========================================================================
+ * Admin Template Picker Category Filter Tabs
+ * ========================================================================= */
+.rt-category-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.rt-cat-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    color: #475569;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.rt-cat-tab:hover {
+    border-color: #A5B4FC;
+    color: #3730A3;
+    background: #EEF2FF;
+}
+
+.rt-cat-tab:focus-visible {
+    outline: 3px solid #4F46E5;
+    outline-offset: 2px;
+}
+
+.rt-cat-tab.is-active {
+    background: #4F46E5;
+    border-color: #4F46E5;
+    color: #FFFFFF;
+    box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+}
+
+.rt-cat-count {
+    font-size: 0.72rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.08);
+}
+
+.rt-cat-tab.is-active .rt-cat-count {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+/* =========================================================================
  * Admin Template Picker Gallery Styles (Scoped)
  * ========================================================================= */
 .rating-template-picker {
@@ -1103,26 +1736,168 @@
     color: #B45309;
 }
 
+.rt-mini-stamp {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1.5px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #64748B;
+    font-family: var(--font-en, 'Inter', sans-serif);
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rt-mini-stamp.is-hi {
+    background: #059669;
+    border-color: #059669;
+    color: #FFFFFF;
+    transform: rotate(-3deg);
+}
+
+.rt-mini-swiss-row {
+    display: flex;
+    width: 100%;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #FFFFFF;
+}
+
+.rt-mini-swiss {
+    flex: 1;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #334155;
+    border-right: 1px solid #E2E8F0;
+}
+
+.rt-mini-swiss:last-child {
+    border-right: none;
+}
+
+.rt-mini-swiss.is-hi {
+    background: #0F172A;
+    color: #FFFFFF;
+    box-shadow: inset 0 -2px 0 #38BDF8;
+}
+
+.rt-mini-key {
+    flex: 1;
+    height: 25px;
+    border-radius: 7px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    box-shadow: 0 3px 0 #CBD5E1;
+    color: #334155;
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rt-mini-key.is-hi {
+    background: #10B981;
+    border-color: #047857;
+    box-shadow: 0 1px 0 #047857;
+    transform: translateY(2px);
+    color: #FFFFFF;
+}
+
+.rt-mini-slider-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 8px;
+}
+
+.rt-mini-slider-row::before {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 50%;
+    height: 4px;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: linear-gradient(90deg, #4F46E5 0%, #4F46E5 75%, #E2E8F0 75%, #E2E8F0 100%);
+}
+
+.rt-mini-sdot {
+    position: relative;
+    z-index: 1;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #4F46E5;
+    border: 2px solid #4F46E5;
+}
+
+.rt-mini-sdot.is-off {
+    background: #FFFFFF;
+    border-color: #CBD5E1;
+}
+
+.rt-mini-sdot.is-thumb {
+    width: 17px;
+    height: 17px;
+    background: #FFFFFF;
+    border: 4px solid #4F46E5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.22);
+}
+
 /* =========================================================================
  * Responsive Tuning (Mobile 480px & 360px)
  * ========================================================================= */
 @media (max-width: 480px) {
-    .rt-grid {
+    .rt-group .rt-grid {
         gap: 4px;
+    }
+
+    .rt-tpl-dot-step-slider .rt-grid,
+    .rt-tpl-swiss-minimal .rt-grid {
+        gap: 0;
     }
 
     .rt-tpl-emoji-classic .rt-emoji-circle,
     .rt-tpl-vector-mood .rt-face-badge,
     .rt-tpl-ribbon-medal .rt-medal-ring,
-    .rt-tpl-thumb-meter .rt-thumb-tile {
+    .rt-tpl-thumb-meter .rt-thumb-tile,
+    .rt-tpl-weather-sky .rt-weather-orb,
+    .rt-tpl-plant-growth .rt-plant-pot,
+    .rt-tpl-grade-stamp .rt-stamp-seal,
+    .rt-tpl-cat-mascot .rt-cat-badge {
         width: clamp(34px, 9vw, 44px);
         height: clamp(34px, 9vw, 44px);
     }
 
     .rt-tpl-star-gold .rt-star-wrap,
-    .rt-tpl-heart-pulse .rt-heart-wrap {
+    .rt-tpl-heart-pulse .rt-heart-wrap,
+    .rt-tpl-flame-streak .rt-flame-wrap,
+    .rt-tpl-gem-diamond .rt-gem-wrap {
         width: clamp(34px, 9vw, 44px);
         height: clamp(34px, 9vw, 44px);
+    }
+
+    .rt-tpl-soft-3d-keys .rt-visual,
+    .rt-tpl-swiss-minimal .rt-visual {
+        padding: 9px 2px 7px;
+        min-height: 58px;
+    }
+
+    .rt-tpl-speed-gauge .rt-gauge-box {
+        width: clamp(38px, 9.5vw, 48px);
+        height: clamp(28px, 7vw, 36px);
     }
 
     .rt-tpl-likert-cards .rt-visual {
@@ -1172,8 +1947,13 @@
 }
 
 @media (max-width: 360px) {
-    .rt-grid {
+    .rt-group .rt-grid {
         gap: 2px;
+    }
+
+    .rt-tpl-dot-step-slider .rt-grid,
+    .rt-tpl-swiss-minimal .rt-grid {
+        gap: 0;
     }
 
     .rt-label {
@@ -1198,7 +1978,15 @@
     .rt-tpl-thumb-meter .rt-thumb-tile,
     .rt-tpl-battery-energy .rt-bar-pillar,
     .rt-tpl-thermometer-heat .rt-heat-cap,
-    .rt-tpl-academic-bubble .rt-bubble-circle {
+    .rt-tpl-academic-bubble .rt-bubble-circle,
+    .rt-tpl-flame-streak .rt-flame-svg,
+    .rt-tpl-gem-diamond .rt-gem-wrap,
+    .rt-tpl-weather-sky .rt-weather-orb,
+    .rt-tpl-plant-growth .rt-plant-pot,
+    .rt-tpl-grade-stamp .rt-stamp-seal,
+    .rt-tpl-dot-step-slider .rt-slider-node,
+    .rt-tpl-speed-gauge .rt-gauge-box,
+    .rt-tpl-cat-mascot .rt-cat-badge {
         transition: none !important;
         animation: none !important;
     }

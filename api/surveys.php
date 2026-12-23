@@ -13,7 +13,17 @@ const VALID_RATING_TEMPLATES = [
     'thumb-meter',
     'battery-energy',
     'thermometer-heat',
-    'academic-bubble'
+    'academic-bubble',
+    'flame-streak',
+    'gem-diamond',
+    'weather-sky',
+    'plant-growth',
+    'grade-stamp',
+    'dot-step-slider',
+    'swiss-minimal',
+    'soft-3d-keys',
+    'speed-gauge',
+    'cat-mascot'
 ];
 
 const VALID_SURVEY_STATUSES = ['draft', 'published', 'closed'];

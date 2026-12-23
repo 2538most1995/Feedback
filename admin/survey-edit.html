@@ -6,7 +6,7 @@
     <title>สร้าง/แก้ไข แบบประเมิน - ระบบประเมินความพึงพอใจ</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/admin.css?v=2.5">
-    <link rel="stylesheet" href="../css/rating-templates.css?v=1.0">
+    <link rel="stylesheet" href="../css/rating-templates.css?v=2.0">
     <style>
         .edit-header-actions {
             display: flex;
@@ -303,7 +303,7 @@
                     </div>
                 </div>
 
-                <!-- Rating Template Selector Card (11 Diverse Styles) -->
+                <!-- Rating Template Selector Card (21 Diverse Styles) -->
                 <div class="card" style="margin-bottom: 24px;" id="ratingTemplateCard">
                     <div class="card-header" style="margin-bottom: 12px;">
                         <div>
@@ -311,14 +311,16 @@
                                 <i class="fas fa-palette" style="color: var(--primary);"></i>
                                 รูปแบบคะแนน 1–5 (Rating Template)
                             </h2>
-                            <p style="font-size: 0.84rem; color: var(--text-light); margin: 0;">
-                                เลือกรูปแบบการให้คะแนน 1–5 ระดับสำหรับคำถามแบบประเมินในชุดนี้ (มีให้เลือก 11 รูปแบบ)
+                            <p style="font-size: 0.84rem; color: var(--text-light); margin: 0;" id="ratingTemplateCountDesc">
+                                เลือกรูปแบบการให้คะแนน 1–5 ระดับสำหรับคำถามแบบประเมินในชุดนี้ (มีให้เลือก 21 รูปแบบ)
                             </p>
                         </div>
                         <span class="rt-live-preview-badge" id="selectedTemplateBadge">
                             <i class="fas fa-check-circle"></i> อีโมจิคลาสสิก
                         </span>
                     </div>
+
+                    <div class="rt-category-tabs" id="ratingTemplateCategoryTabs" role="tablist" aria-label="หมวดหมู่รูปแบบคะแนน"></div>
 
                     <div class="rating-template-picker" id="ratingTemplatePicker" role="radiogroup" aria-label="เลือกรูปแบบคะแนน 1 ถึง 5">
                         <!-- Rendered dynamically by survey-manager.js -->
@@ -478,8 +480,8 @@
 
     <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="../js/rating-templates.js?v=1.0"></script>
+    <script src="../js/rating-templates.js?v=2.0"></script>
     <script src="js/admin.js?v=2.5"></script>
-    <script src="js/survey-manager.js?v=2.8"></script>
+    <script src="js/survey-manager.js?v=2.9"></script>
 </body>
 </html>
